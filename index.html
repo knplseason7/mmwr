@@ -173,6 +173,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
     <select id="pg"><option value="">All categories</option><option value="C">Conquerors</option><option value="D">Dominators</option><option value="RSE">Rising Star Elite</option><option value="RSC">Rising Star Core</option></select>
     <select id="pr"><option value="">Any role</option></select>
     <label class="mut sm"><input type="checkbox" id="pcan"> Only players we can bid for</label>
+    <span class="rst" style="margin-left:auto"><button class="btn sec sm" data-reset="pool">↺ Reset my marks</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></span>
     <span id="pcount" class="mut sm" style="margin-left:auto"></span>
   </div>
   <div class="tw"><table id="poolT"></table></div>
@@ -188,6 +189,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
     <label class="mut sm"><input type="checkbox" id="plmk"> Only players I have marked</label>
     <label class="mut sm"><input type="checkbox" id="plcan"> Only players we can bid for</label>
     <span id="plcount" class="mut sm" style="margin-left:auto"></span>
+    <span class="rst"><button class="btn sec sm" data-reset="planner">↺ Reset planner</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></span>
   </div>
   <div class="tw"><table id="plT" class="plt"></table></div>
   <div class="note">Type your <b>maximum points</b> and a <b>remark</b> for each player (saved on this device, shared with the Players tab). Tap <b>👥 Who can bid</b> to see which teams are allowed to bid for him in that round: places left, points reserve (Rule 6.3), Skill Rating room (Rule 6.4) and the Round 1 category limits (Part 7). Use the 1st / 2nd round buttons to see how it changes if he goes unsold. ☆ marks him as a target for My plan. Before the auction the other teams are counted with their owner + drafted players only; on the day it uses real sales and purses.</div>
@@ -198,7 +200,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
     <div class="card"><h3>My squad plan</h3><div id="planList"></div></div>
     <div class="card"><h3>Checks</h3><div id="planChecks"></div>
       <h3 style="margin-top:14px">Team balance</h3><div id="planRoles"></div>
-      <div class="row" style="margin-top:12px"><button class="btn sec sm" id="shareBtn">Copy plan for WhatsApp</button></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn sec sm" id="shareBtn">Copy plan for WhatsApp</button> <button class="btn sec sm" data-reset="plan">↺ Reset plan settings</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></div></div>
   </div>
   <div class="card" style="margin-top:12px"><h3>Backups</h3><div id="planBackups"></div></div>
 </section>
@@ -971,6 +973,20 @@ document.addEventListener('click',e=>{ const t=e.target;
   if(t.id==="sqAddGo"){ const q=$('sqAddQ').value.trim(), id=(q.match(/KNPL7-\d+/)||[])[0]||(P().find(p=>p.name.toLowerCase()===q.toLowerCase())||{}).id, p=S.players[id]; if(!p){ toast("Pick a player from the list"); return; }
     const k=$('sqAddK').value||sqSuggest(p); setMark(id,"st",$('sqAddS').value||"T"); if(k) setMark(id,"kind",k); $('sqAddQ').value=""; toast(`${p.name} added${k?" to "+kindName(k):" — choose a slot"}`); sqRefresh(); } });
 
+
+/* ---- reset per tab (with undo until the page is reloaded) */
+const RESETS={
+ pool:{keys:["role","st","max","note"],comp:false,what:"your role marks, Target / Back-up / Not for me, max points and remarks"},
+ planner:{keys:["st","max","note","kind","must","rival","fld"],comp:false,what:"Target / Back-up / Not for me, points, remarks, slots, must-picks, rival must-picks and 🧤 tags"},
+ plan:{keys:[],comp:true,what:"the team-balance numbers (wicket-keepers, batters, all-rounders and so on) back to the defaults"}};
+let LASTRESET=null;
+document.addEventListener('click',e=>{ const r=e.target.closest('[data-reset]'), u=e.target.closest('[data-undo]');
+  if(r){ const sc=RESETS[r.dataset.reset]; if(!confirm("Reset "+sc.what+"?\n\nYou can undo this until you reload the page.")) return;
+    LASTRESET={marks:JSON.parse(JSON.stringify(S.marks)),comp:{...S.cfg.comp}};
+    Object.keys(S.marks).forEach(id=>{ sc.keys.forEach(k=>delete S.marks[id][k]); if(!Object.keys(S.marks[id]).length) delete S.marks[id]; });
+    if(sc.comp) S.cfg.comp={...COMP_DEFAULT};
+    persist(); SQC=null; refresh(); document.querySelectorAll('[data-undo]').forEach(b=>b.style.display=''); toast("Reset done. Use “Undo reset” to bring it back"); return; }
+  if(u&&LASTRESET){ S.marks=LASTRESET.marks; S.cfg.comp=LASTRESET.comp; LASTRESET=null; persist(); SQC=null; refresh(); document.querySelectorAll('[data-undo]').forEach(b=>b.style.display='none'); toast("Reset undone"); } });
 /* ================= RENDER: MY PLAN ================= */
 function renderPlan(){
   const s=planSummary(); let left=PURSE, srl=CAP;

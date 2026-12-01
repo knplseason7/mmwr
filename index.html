@@ -122,6 +122,10 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 .plwho td,.plwho th{padding:4px 7px;position:static}
 .plwho tr.no td{opacity:.6}
 .plwho tr.me td{background:rgba(242,177,52,.1)}
+.sqc .sqbar{height:8px;border-radius:5px;background:var(--panel2);display:flex;overflow:hidden;margin:8px 0}.sqc .sqbar i{display:block;height:100%}
+.sqh{margin:18px 0 6px;color:var(--gold2)}.sqk{margin-top:8px}.sqs{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:var(--panel2)}
+.sqlive{border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:9px 11px;margin-top:10px;background:rgba(212,175,55,.06)}
+#v-squad td select{max-width:130px}#v-squad .tw{overflow-x:auto}#v-squad tr.st-X{opacity:.5}
 .plpanel{position:sticky;left:0;width:min(100%,calc(100vw - 36px))}
 .plav-m{display:none}
 @media (max-width:700px){#plT>tbody>tr>th:nth-child(3),#plT>tbody>tr:not(.ins)>td:nth-child(3),#plT>tbody>tr>th:nth-child(5),#plT>tbody>tr:not(.ins)>td:nth-child(5){display:none}.plav-m{display:inline}.plwho th:nth-child(5),.plwho td:nth-child(5){display:none}.plwho th,.plwho td{padding:4px 5px}.plt input.note{min-width:120px}.plt input.max{width:88px}.plt td.plsec,.plt td.plsub{white-space:normal}.plstat b{font-size:28px}}
@@ -139,6 +143,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
   <button data-v="draft" class="on" id="tabDraft">1 · Draft marking</button>
   <button data-v="pool">2 · Players &amp; my marks</button>
   <button data-v="planner">📋 Pool planner</button>
+  <button data-v="squad">🦏 Squad board</button>
   <button data-v="plan">3 · My plan</button>
   <button data-v="teams">Teams</button>
   <button data-v="sim">🎮 Practice auction</button>
@@ -174,6 +179,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
   <div class="note">Players are listed in the auction calling order: Conquerors, Dominators and Rising Star Elite by Skill Rating (highest first), then the Rising Star Core pool (drawn by random lot on the day). Click a name to see insights: who can bid against you and up to how much, your budget, and the next options after him. For a simpler sheet with just your max points, remarks and “Who can bid”, use the <b>Pool planner</b> tab. "Teams can bid" counts the 15 other teams using owner + probable drafts before the auction, and real purses during it.</div>
 </section>
 
+<section class="view" id="v-squad"><div id="sqBody"></div></section>
 <section class="view" id="v-planner">
   <div id="plHead"></div>
   <div class="row" style="margin:12px 0 10px">
@@ -301,7 +307,7 @@ function load(){
 function persist(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
 const P=()=>Object.values(S.players);
 const mk=id=>S.marks[id]||{};
-function setMark(id,k,v){ const m=S.marks[id]||(S.marks[id]={}); if(v===""||v==null||v===0) delete m[k]; else m[k]=v; if(!Object.keys(m).length) delete S.marks[id]; persist(); }
+function setMark(id,k,v){ const m=S.marks[id]||(S.marks[id]={}); if(v===""||v==null||v===0) delete m[k]; else m[k]=v; if(!Object.keys(m).length) delete S.marks[id]; SQC=null; persist(); }
 
 /* ================= POOL, OWNERS, DRAFTS ================= */
 function inPool(p){ return (!S.poolIds || S.poolIds.includes(p.id)) && !/reject/i.test(p.regStatus||""); }
@@ -665,6 +671,7 @@ document.addEventListener('change',e=>{
   if(k==="st"&&v==="T"&&!mk(id).max){ toast(`★ ${p.name} — add your max bid`); }
   if(document.querySelector('#v-pool.on')){ OPEN=id; rerenderRow(id); }
   else if(document.querySelector('#v-planner.on')){ plUpdateRow(id); }
+  else if(document.querySelector('#v-squad.on')){ renderSquad(); }
   else refreshViews(['plan','live']);
   RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(document.querySelector('#v-plan.on')) renderPlan();
 });
@@ -720,7 +727,7 @@ function plRow(o){
    <td class="n"><b>${p.rating}</b></td><td class="n">${fmt(BASE_PT[p.cat])}</td>
    <td><input class="max" type="number" step="100" min="0" data-k="max" data-id="${p.id}" value="${m.max||""}" placeholder="max points" ${s?"disabled":""}><div class="sm" id="plh-${p.id}">${plHint(p)}</div></td>
    <td id="plw-${p.id}">${plWho(p)}</td>
-   <td><input class="note" data-k="note" data-id="${p.id}" value="${esc(m.note||"")}" placeholder="Remark"></td></tr>`
+   <td><input class="note" data-k="note" data-id="${p.id}" value="${esc(m.note||"")}" placeholder="Remark"><div class="row" style="margin-top:4px;gap:4px"><select data-k="st" data-id="${p.id}" title="Target / Back-up / Not for me">${stOpts(m.st)}</select><select data-k="kind" data-id="${p.id}" title="Madhura slot">${kindOpts(m.kind||"",sqSuggest(p))}</select></div></td></tr>`
    +(PLO===p.id?`<tr class="ins" id="pi-${p.id}"><td colspan="8">${plPanel(p)}</td></tr>`:"");
 }
 function plFilter(o){ const p=o.p, m=mk(p.id), q=$('plq').value.trim().toLowerCase(), g=$('plg').value;
@@ -767,6 +774,203 @@ document.addEventListener('click',e=>{
   const sr=e.target.closest('[data-plstar]'); if(sr){ const id=sr.dataset.plstar, p=S.players[id]; setMark(id,"st",mk(id).st==="T"?"":"T"); sr.textContent=mk(id).st==="T"?"★":"☆"; $('pr-'+id).classList.toggle('st-T',mk(id).st==="T"); RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(mk(id).st==="T"&&!mk(id).max) toast(`★ ${p.name} — add your max points`); }
 });
 
+let SQC=null;
+/* ================= MADHURA SQUAD PLAN (Squad Formation) ================= */
+// 14 places in three pools, filled by slot. Names: The Mavericks' Eight (Top 8), The Rogue Four (Mid 4), The Lone Two (Base 2).
+const SQ_CATS=[["TOP","The Mavericks' Eight","Top 8"],["MID","The Rogue Four","Mid 4"],["BASE","The Lone Two","Base 2"]];
+const SQ_KINDS=[
+ ["TWK","TOP","Wicket-keeper batter (opener)","WK-Bat",1,"Opens the innings; above-average keeping is a plus."],
+ ["TBAT","TOP","Batter (opener to No. 6)","Batter",3,"Can accelerate when needed; bowling is a plus. Batting all-rounders with batting prominence count. 2 of the 3 should be above-average fielders."],
+ ["TBWL","TOP","Bowler","Bowler",4,"Bowls well and flexibly; batting is a plus. Bowling all-rounders with bowling prominence count. 2 of the 4 should be above-average fielders."],
+ ["MBAR","MID","Batting all-rounder","Bat AR",2,"Bowling or keeping is a plus. 1 of the pair an average or better fielder."],
+ ["MBWR","MID","Bowling all-rounder","Bowl AR",2,"Batting or keeping is a plus. 1 of the pair an average or better fielder."],
+ ["BFLD","BASE","Fielding utility","Fielder",2,"At least good fielders; batting or bowling is a plus."]];
+const SQ_K=Object.fromEntries(SQ_KINDS.map(k=>[k[0],{key:k[0],cat:k[1],label:k[2],short:k[3],cap:k[4],brief:k[5]}]));
+const SQ_CN=Object.fromEntries(SQ_CATS.map(c=>[c[0],{name:c[1],sub:c[2]}]));
+const SQ_DRAFT_SLOT={"KNPL7-0008":"TBWL","KNPL7-0022":"TBAT","KNPL7-0029":"MBWR"}; // Vineeth: Top bowling all-rounder; Hari: Top batting all-rounder; Krishnadas: Mid bowling all-rounder
+const SQ_BUD={TOP:80000,MID:16000,BASE:4000}, SQ_TYP={TOP:42,MID:32,BASE:20};
+let SQSTAT=null;
+const sqBud=()=>({...SQ_BUD,...((S.cfg&&S.cfg.sq&&S.cfg.sq.bud)||{})});
+const sqKindOf=p=>mk(p.id).kind||SQ_DRAFT_SLOT[p.id]||"";
+const kindName=k=>SQ_K[k]?`${SQ_CN[SQ_K[k].cat].name} · ${SQ_K[k].short}`:"";
+function kindOpts(cur,sugg){ return `<option value="">— slot —</option>`+SQ_CATS.map(([c])=>`<optgroup label="${esc(SQ_CN[c].name)}">${SQ_KINDS.filter(k=>k[1]===c).map(k=>`<option value="${k[0]}" ${cur===k[0]?"selected":""}>${esc(k[3])}${sugg===k[0]&&!cur?" (suggested)":""}</option>`).join("")}</optgroup>`).join(""); }
+const stOpts=s=>`<option value="">— my call —</option><option value="T" ${s==="T"?"selected":""}>🎯 Target</option><option value="B" ${s==="B"?"selected":""}>🛡 Back-up</option><option value="X" ${s==="X"?"selected":""}>✖ Not for me</option>`;
+
+// ---- player profile from CricHeroes numbers (qualifying leagues) + my role mark / remarks
+function sqRef(){ const key=P().length+"|"+S.syncedAt; if(SQSTAT&&SQSTAT.key===key) return SQSTAT;
+  const rows=P().filter(p=>p.stats&&p.stats.m>=5), srt=f=>rows.map(f).sort((a,b)=>a-b);
+  return SQSTAT={key,rpm:srt(p=>p.stats.runs/p.stats.m),wpm:srt(p=>(p.stats.wk||0)/p.stats.m),cpm:srt(p=>(p.stats.ct||0)/p.stats.m)}; }
+const sqPct=(a,v)=>{ if(!a.length) return 0; let n=0; for(const x of a){ if(x<=v) n++; else break; } return n/a.length*100; };
+function sqProf(p){ const m=mk(p.id), s=p.stats, R=sqRef(), T=ptags(p), known=!!(s&&s.m>=3), RM=m.role;
+  let bat=0,bowl=0,fld=0; if(known){ bat=sqPct(R.rpm,s.runs/s.m); bowl=sqPct(R.wpm,(s.wk||0)/s.m); fld=sqPct(R.cpm,(s.ct||0)/s.m); }
+  let type="?", prom="BAL";
+  if(RM){ type={OPEN:"BAT",ANCH:"BAT",HIT:"BAT",WK:"BAT",BAR:"AR",BWAR:"AR",PACE:"BOWL",SPIN:"BOWL",FLD:"UTIL"}[RM]; prom=type==="BAT"?"BAT":type==="BOWL"?"BOWL":RM==="BAR"?"BAT":RM==="BWAR"?"BOWL":"BAL"; }
+  else if(known){ const bats=bat>=55, bowls=bowl>=55&&(s.wk||0)>=3; type=bats&&bowls?"AR":bats?"BAT":bowls?"BOWL":"UTIL"; prom=type==="BAT"?"BAT":type==="BOWL"?"BOWL":(bat-bowl>=15?"BAT":bowl-bat>=15?"BOWL":"BAL"); }
+  const fg=m.fld?"good":!known?"?":fld>=70?"good":fld>=45?"avg":"low";
+  const lab=type==="AR"?"All-rounder, "+(prom==="BAT"?"batting-prominent":prom==="BOWL"?"bowling-prominent":"balanced"):type==="BAT"?"Batter":type==="BOWL"?"Bowler":type==="UTIL"?"Utility":"Limited data";
+  return {known,type,prom,lab,bat:Math.round(bat),bowl:Math.round(bowl),fld:fg,keeper:RM==="WK"||T.has("keeper"),hitter:T.has("hitter")||!!(known&&s.s6/s.m>=0.8),lh:isLeft(p),lhBowl:/left[- ]arm/i.test((p.stats&&p.stats.type)||"")}; }
+function sqFit(p,k){ const f=sqProf(p), d=f.type; let fit=0;
+  if(k==="TWK") fit=f.keeper?2:0;
+  else if(k==="TBAT") fit=d==="BAT"||(d==="AR"&&f.prom==="BAT")?2:d==="AR"&&f.prom==="BAL"?1:0;
+  else if(k==="TBWL") fit=d==="BOWL"||(d==="AR"&&f.prom==="BOWL")?2:d==="AR"&&f.prom==="BAL"?1:0;
+  else if(k==="MBAR") fit=d==="AR"&&f.prom==="BAT"?2:d==="AR"||d==="BAT"?1:0;
+  else if(k==="MBWR") fit=d==="AR"&&f.prom==="BOWL"?2:d==="AR"||d==="BOWL"?1:0;
+  else if(k==="BFLD") fit=f.fld==="good"?2:f.fld==="avg"?1:0;
+  if(d==="?"&&k!=="TWK") fit=1; return fit; }
+function sqSuggest(p){ let best="",bs=0; const pr={TOP:{DA:3,DC:3,CV:3,CC:3,RSE:2,RSC:0},MID:{RSE:3,RSC:2,DC:1},BASE:{RSC:3,RSE:1}};
+  SQ_KINDS.forEach(([k,c])=>{ const f=sqFit(p,k); if(!f) return; const sc=f*10+((pr[c]||{})[p.cat]||0); if(sc>bs){ bs=sc; best=k; } }); return best; }
+
+// ---- budgets by category, open slots, must-picks, soft flow-down of unspent points
+function sqPlan(){ if(SQC) return SQC; const bud=sqBud(), t=tstate(MY), K={}, C={};
+  SQ_KINDS.forEach(k=>K[k[0]]={...SQ_K[k[0]],have:[],open:0,musts:[]}); SQ_CATS.forEach(c=>C[c[0]]={key:c[0],budget:bud[c[0]],spent:0,have:0,open:0,mustN:0,mustRes:0,musts:[]});
+  t.r.forEach(x=>{ let k=sqKindOf(x.p), auto=false; if(!k){ k=sqSuggest(x.p)||(x.p.rating>=45?"TBAT":x.p.rating>=25?"MBAR":"BFLD"); auto=true; } const kd=K[k]; kd.have.push({...x,k,auto}); C[kd.cat].spent+=x.pts; C[kd.cat].have++; });
+  SQ_KINDS.forEach(([k,c,,,cap])=>{ const kd=K[k]; kd.open=Math.max(0,cap-kd.have.length); C[c].open+=kd.open; });
+  let carry=0; SQ_CATS.forEach(([c])=>{ const X=C[c]; X.carryIn=carry; X.eff=X.budget+carry; X.free=X.eff-X.spent; carry=(X.open===0||X.free<0)?X.free:0; X.carryOut=carry; });
+  ORDER.forEach(o=>{ const p=o.p, m=mk(p.id); if(!m.must||sold(p)) return; const k=m.kind||sqSuggest(p); if(!k||!K[k]) return; const X=C[K[k].cat]; X.mustN++; X.musts.push(p.id); K[k].musts.push(p.id); });
+  SQ_CATS.forEach(([c])=>{ const X=C[c], a0=Math.max(0,X.free)/Math.max(1,X.open); X.musts.forEach(id=>{ const m=mk(id); X.mustRes+=m.max>0?m.max:roundBidDown(a0*1.15); });
+    const disc=X.open-X.mustN; X.disc=Math.max(0,disc); X.tooMany=disc<0; X.avg=disc>0?Math.max(0,Math.round((X.free-X.mustRes)/disc)):0; });
+  const total=SQ_KINDS.reduce((a,k)=>a+K[k[0]].open,0);
+  return SQC={t,K,C,total,mismatch:total!==Math.max(0,t.slots)}; }
+// Price band for a player in his slot: fair price = Madhura average per place x his weight within the slot, +-15%, never above the rule max (6.3/6.4/Part 7) or the category headroom
+function sqPrice(p,stage){ const pl=sqPlan(), m=mk(p.id), k=m.kind||sqSuggest(p); if(!k||!pl.K[k]) return null; const kd=pl.K[k], X=pl.C[kd.cat]; stage=stage||stageFor(p);
+  const ob=openBid(p,stage), hard=evalTeam(MY,p,stage), isMust=!!m.must; if(kd.open===0) return {k,cat:kd.cat,full:true,ob,hard};
+  const mustAmt=isMust?(m.max>0?m.max:roundBidDown(Math.max(0,X.free)/Math.max(1,X.open)*1.15)):0;
+  const tg=ORDER.filter(o=>!sold(o.p)&&mk(o.p.id).st==="T"&&mk(o.p.id).kind===k).map(o=>o.p.rating), ref=tg.length?tg.reduce((a,b)=>a+b,0)/tg.length:SQ_TYP[kd.cat];
+  const w=Math.min(1.4,Math.max(.7,p.rating/ref)), fair=isMust?mustAmt/1.15:X.avg*w;
+  const others=Math.max(0,X.open-1-(X.mustN-(isMust?1:0))), ceil=Math.max(0,X.free-(X.mustRes-mustAmt)-RES.pt*others);
+  let walk=Math.min(fair*1.15,ceil); if(hard.ok) walk=Math.min(walk,hard.max); walk=roundBidDown(walk);
+  const rv=rivals(p,stage), heatN=rv.filter(r=>r.ok&&r.max>=Math.max(ob,fair)).length, rival=m.rival&&TEAMS.includes(m.rival)?m.rival:"";
+  let heat=heatN>=10?2:heatN>=5?1:0; if(rival&&rival!==MY) heat=Math.min(2,heat+1);
+  return {k,cat:kd.cat,ob,fair:Math.max(ob,roundBidDown(fair)),low:Math.max(ob,roundBidDown(fair*.85)),high:Math.max(ob,roundBidDown(fair*1.15)),walk,ceil:roundBidDown(ceil),hard,w,ref,isMust,avg:X.avg,
+    affordable:hard.ok&&walk>=ob,heatN,heat,rival,rvOk:rv.filter(r=>r.ok).length}; }
+const HEAT=["Low","Medium","High"];
+// Skill Rating: how the balance can be split across the three pools so the cap is never crossed
+function sqSR(){ const pl=sqPlan(), t=pl.t, R=t.cap-t.sr, W={}, env={}, plan={}; let tw=0, pt=0;
+  SQ_CATS.forEach(([c])=>{ W[c]=pl.C[c].open*SQ_TYP[c]; tw+=W[c]; plan[c]=0; });
+  SQ_KINDS.forEach(([k,c])=>{ const kd=pl.K[k]; if(!kd.open) return; const tg=ORDER.filter(o=>!sold(o.p)&&mk(o.p.id).st==="T"&&mk(o.p.id).kind===k).map(o=>o.p.rating), typ=tg.length?tg.reduce((a,b)=>a+b,0)/tg.length:SQ_TYP[c]; plan[c]+=typ*kd.open; pt+=typ*kd.open; });
+  SQ_CATS.forEach(([c])=>{ env[c]=tw?Math.round(R*W[c]/tw):0; plan[c]=Math.round(plan[c]); });
+  return {R,env,plan,planTotal:Math.round(pt),headroom:Math.round(R-pt),bonus:!t.bu,tw}; }
+// Team balance targets from the two planning documents
+function sqChecks(M){ const by=k=>M.filter(x=>x.k===k), pf=x=>sqProf(x.p), tm=M.filter(x=>SQ_K[x.k]&&SQ_K[x.k].cat!=="BASE");
+  const good=x=>pf(x).fld==="good", avg=x=>pf(x).fld==="good"||pf(x).fld==="avg";
+  return [
+   ["Wicket-keeper batter who opens",by("TWK").filter(x=>pf(x).keeper).length,1,0,"Mark him with the Wicket-keeper role"],
+   ["Top batters who are above-average fielders (2 of 3)",by("TBAT").filter(good).length,2,0],
+   ["Top bowlers who are above-average fielders (2 of 4)",by("TBWL").filter(good).length,2,0],
+   ["Mid batting all-rounders: 1 average or better fielder",by("MBAR").filter(avg).length,1,0],
+   ["Mid bowling all-rounders: 1 average or better fielder",by("MBWR").filter(avg).length,1,0],
+   ["Base: both good fielders",by("BFLD").filter(good).length,2,0],
+   ["Left-handers in Top and Mid (at least 2)",tm.filter(x=>pf(x).lh).length,2,0],
+   ["A left-arm bowler in Top or Mid (if possible)",tm.filter(x=>pf(x).lhBowl).length,1,1],
+   ["A hitter / finisher in Mid",by("MBAR").concat(by("MBWR")).filter(x=>pf(x).hitter).length,1,1]]; }
+function sqMembers(plan,picks){ const M=[]; SQ_KINDS.forEach(([k])=>plan.K[k].have.forEach(x=>M.push({p:x.p,k}))); (picks||[]).forEach(x=>M.push({p:x.p,k:x.k})); return M; }
+// Three best complete squads from the Targets and Back-ups, inside the points, the Skill Rating room and the Round 1 limits
+function sqSolve(){ const pl=sqPlan(), t=pl.t, R=t.cap-t.sr, slots=[];
+  SQ_KINDS.forEach(([k])=>{ for(let i=0;i<pl.K[k].open;i++) slots.push(k); });
+  if(!slots.length) return {done:true};
+  const cand={}, missing=[]; [...new Set(slots)].forEach(k=>{ cand[k]=ORDER.map(o=>o.p).filter(p=>!sold(p)&&mk(p.id).kind===k&&["T","B"].includes(mk(p.id).st)).map(p=>({p,k,pr:sqPrice(p),st:mk(p.id).st,must:!!mk(p.id).must})).filter(c=>c.pr&&!c.pr.full&&c.pr.hard.ok);
+    cand[k].sort((a,b)=>(b.must-a.must)||(a.st===b.st?0:a.st==="T"?-1:1)||b.p.rating-a.p.rating); if(cand[k].length<slots.filter(x=>x===k).length) missing.push(k); });
+  if(missing.length) return {missing};
+  const free={}, order=["TOP","MID","BASE"]; order.forEach(c=>free[c]=pl.C[c].budget-pl.C[c].spent);
+  const lim={D:Math.max(0,4-(t.g.C+t.g.D)), A:Math.max(0,1-t.sub.DA), E:Math.max(0,7-t.sub.RSE), R:Math.max(0,4-t.sub.RSC)}, base=sqMembers(pl,[]), sols=[]; let nodes=0;
+  const seq=slots.slice().sort((a,b)=>cand[a].length-cand[b].length||(a<b?-1:1));
+  const cost={TOP:0,MID:0,BASE:0}, use=[]; let sr=0, nd=0, na=0, ne=0, nr=0;
+  function okCost(){ let a=0,b=0; for(const c of order){ a+=cost[c]; b+=free[c]; if(a>b+1) return false; } return true; }
+  function rec(i,last){ if(nodes++>60000) return; if(i===seq.length){ const M=sqMembers(pl,use.map(u=>({p:u.p,k:u.k}))), ch=sqChecks(M), pass=ch.filter(c=>c[1]>=c[2]).length;
+      let sc=pass*2; use.forEach(u=>{ sc+=(u.st==="T"?3:1)+(u.must?5:0)+(sqFit(u.p,u.k)-1)*1.5; });
+      const key=use.map(u=>u.p.id).sort().join(); if(!sols.some(s=>s.key===key)){ sols.push({key,sc,use:use.slice(),cost:{...cost},sr,pass,tot:ch.length,ch}); sols.sort((a,b)=>b.sc-a.sc||(a.cost.TOP+a.cost.MID+a.cost.BASE)-(b.cost.TOP+b.cost.MID+b.cost.BASE)); if(sols.length>3) sols.pop(); } return; }
+    const k=seq[i], same=i>0&&seq[i-1]===k, from=same?last+1:0;
+    for(let j=from;j<cand[k].length;j++){ const c=cand[k][j], p=c.p, g=GROUP(p.cat); if(use.some(u=>u.p.id===p.id)) continue;
+      const isD=g==="D"||g==="C", isA=p.cat==="DA", isE=p.cat==="RSE", isR=p.cat==="RSC";
+      if((isD&&nd+1>lim.D)||(isA&&na+1>lim.A)||(isE&&ne+1>lim.E)||(isR&&nr+1>lim.R)) continue;
+      const ct=SQ_K[k].cat, pc=c.pr.fair; cost[ct]+=pc; sr+=p.rating; if(sr>R){ cost[ct]-=pc; sr-=p.rating; continue; } if(!okCost()){ cost[ct]-=pc; sr-=p.rating; continue; }
+      use.push(c); if(isD)nd++; if(isA)na++; if(isE)ne++; if(isR)nr++; rec(i+1,j); use.pop(); if(isD)nd--; if(isA)na--; if(isE)ne--; if(isR)nr--; cost[ct]-=pc; sr-=p.rating; } }
+  rec(0,-1); return {sols,R,nodes}; }
+
+// ---- small html helpers
+const fldTag=f=>f==="good"?'<span class="tag t-x" title="Good fielder (catches per match in the top 30%, or your tag)">🧤 good</span>':f==="avg"?'<span class="tag t-x" title="Average fielder">🧤 avg</span>':f==="low"?'<span class="tag t-x" style="opacity:.6" title="Fewer catches per match than most">🧤 low</span>':"";
+const ptags_=p=>{ const f=sqProf(p); return `<span class="tag t-x" title="Batting rank ${f.bat}/100, bowling rank ${f.bowl}/100 in this pool (runs and wickets per match)">${esc(f.lab)}</span>${f.lh?' <span class="tag t-x">LH</span>':""}${f.lhBowl?' <span class="tag t-x">LH bowler</span>':""}${f.keeper?' <span class="tag t-x">WK</span>':""}${f.hitter?' <span class="tag t-x">hitter</span>':""} ${fldTag(f.fld)}`; };
+const band=pr=>pr?pr.full?'<span class="mut">slot full</span>':`${fmt(pr.low)}–${fmt(pr.high)}`:'<span class="mut">pick a slot</span>';
+function sqRefresh(){ SQC=null; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); const v=document.querySelector('nav button.on').dataset.v; if(v==="squad") renderSquad(); else if(v==="planner") renderPlanner(); else refreshViews(['plan','live']); }
+
+/* ================= RENDER: SQUAD BOARD ================= */
+function sqCandRow(p,k){ const m=mk(p.id), pr=sqPrice(p), f=sqFit(p,k), me=pr&&pr.hard;
+  return `<tr class="st-${m.st||""}"><td><select data-k="st" data-id="${p.id}">${stOpts(m.st)}</select></td>
+   <td><b>${esc(p.name)}</b>${m.must?' <span title="My must-pick">⭐</span>':""}<div class="mut sm">${esc(p.id)} · ${esc(p.district||"")} ${tag(p.cat)} SR ${p.rating}</div><div class="sm">${ptags_(p)}</div>${m.note?`<div class="sm mut">📝 ${esc(m.note)}</div>`:""}</td>
+   <td class="sm">${f===2?'<span class="ok">✓ fits</span>':f===1?'<span class="warn">~ partly</span>':'<span class="bad">✕ weak fit</span>'}</td>
+   <td class="n">${band(pr)}${pr&&!pr.full?`<div class="mut sm">fair ${fmt(pr.fair)}</div>`:""}</td>
+   <td class="n"><b>${pr&&!pr.full?(pr.affordable?fmt(pr.walk):'<span class="bad">skip</span>'):"–"}</b>${m.max?`<div class="mut sm">my max ${fmt(m.max)}</div>`:""}</td>
+   <td class="n sm">${me?me.ok?fmt(me.max):`<span class="bad" title="${esc(me.why)}">✕</span>`:"–"}</td>
+   <td class="sm">${pr&&!pr.full?`<span class="${pr.heat===2?"bad":pr.heat===1?"warn":"ok"}" title="${pr.heatN} teams can reach his fair price">${HEAT[pr.heat]}</span> <span class="mut">${pr.heatN}/15</span>`:""}</td>
+   <td><button class="star" data-sqmust="${p.id}" title="My must-pick: his money is reserved first">${m.must?"⭐":"☆"}</button> <button class="star" style="font-size:15px" data-sqfld="${p.id}" title="Tag as a good fielder">${m.fld?"🧤":"▫"}</button></td>
+   <td><select data-k="rival" data-id="${p.id}" title="Must-pick for another team (tentative)"><option value="">rival: –</option>${TEAMS.filter(x=>x!==MY).map(x=>`<option ${m.rival===x?"selected":""}>${esc(x)}</option>`).join("")}</select></td>
+   <td><select data-k="kind" data-id="${p.id}">${kindOpts(k)}</select></td></tr>`; }
+function renderSquad(){
+  const box=$('sqBody'); if(!P().length){ box.innerHTML='<div class="card mut">No player data yet — log in from Setup to load the pool.</div>'; return; }
+  const pl=sqPlan(), t=pl.t, sr=sqSR(), bud=sqBud(), bsum=bud.TOP+bud.MID+bud.BASE, out=[];
+  // header: three pools
+  out.push(`<div class="grid g3">${SQ_CATS.map(([c])=>{ const X=pl.C[c], N=SQ_CN[c], tot=Math.max(1,X.eff), pS=Math.min(100,Math.max(0,X.spent/tot*100)), pM=Math.min(100-pS,X.mustRes/tot*100), slots=SQ_KINDS.filter(k=>k[1]===c).reduce((a,k)=>a+k[4],0);
+    return `<div class="card sqc"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="cond" style="font-size:24px;font-weight:800;color:var(--gold2)">${esc(N.name)}</div><div class="mut sm">${esc(N.sub)} · filled ${X.have}/${slots}</div></div>
+      <label class="mut sm">Budget <input type="number" step="500" min="0" data-sqbud="${c}" value="${X.budget}" style="width:92px"></label></div>
+      <div class="sqbar"><i style="width:${pS}%;background:var(--gold)"></i><i style="width:${pM}%;background:#2bb5a8"></i></div>
+      <div class="kv"><div><span>Spent</span><b>${fmt(X.spent)}</b></div><div><span>Must-pick reserve</span><b>${fmt(X.mustRes)}</b></div><div><span>Free${X.carryIn?` (${X.carryIn>0?"+":""}${fmt(X.carryIn)} carried)`:""}</span><b class="${X.free<0?"bad":""}">${fmt(X.free)}</b></div><div><span>Madhura avg per place</span><b>${X.disc?fmt(X.avg):"–"}</b></div></div>
+      <div class="sm" style="margin-top:6px">Open places <b>${X.open}</b>${X.mustN?` · ${X.mustN} must-pick`:""} · Skill Rating envelope <b>${sr.env[c]||0}</b> <span class="mut">(typical ${SQ_TYP[c]}/place)</span></div>
+      ${X.free<0?`<div class="sm bad" style="margin-top:4px">Over budget by ${fmt(-X.free)}: the next pool's budget is reduced.</div>`:X.carryOut>0?`<div class="sm ok" style="margin-top:4px">Complete with ${fmt(X.carryOut)} unspent: it flows down to the next pool.</div>`:""}
+      ${X.tooMany?`<div class="sm bad" style="margin-top:4px">More must-picks than open places here.</div>`:""}</div>`; }).join("")}</div>`);
+  const notes=[]; if(bsum!==PURSE) notes.push(`<span class="bad">Your three budgets add up to ${fmt(bsum)}, not ${fmt(PURSE)}.</span>`);
+  if(pl.mismatch) notes.push(`<span class="warn">Slots open (${pl.total}) do not match places left (${Math.max(0,t.slots)}): a slot holds more players than planned. Move one with the slot menu.</span>`);
+  const mu=ORDER.filter(o=>mk(o.p.id).must&&!sold(o.p)).length; if(mu>2) notes.push(`<span class="warn">${mu} must-picks marked; you planned 1 or 2.</span>`);
+  out.push(`<div class="sm" style="margin:8px 0">Balance <b>${fmt(t.purse)}</b> points · <b>${t.cap-t.sr}</b> Skill Rating · <b>${Math.max(0,t.slots)}</b> places. Rules: highest bid now <b>${fmt(t.maxBid)}</b>, highest Skill Rating <b>${t.maxSR}</b> (Rev. 4A, Rules 6.3 and 6.4). Unspent points in a pool flow down to the next one; a pool that overspends borrows from the next. ${notes.join(" ")}</div>`);
+  // Skill Rating suggestion
+  out.push(`<div class="card"><h3>Skill Rating: keeping inside the cap</h3><div class="sm">You have <b>${sr.R}</b> Skill Rating for <b>${pl.total}</b> places${sr.bonus?` (the one-time +25 bonus is kept as your buffer)`:""}. Suggested envelope: ${SQ_CATS.map(([c])=>`<b>${esc(SQ_CN[c].name)} ${sr.env[c]}</b> (about ${pl.C[c].open?Math.round(sr.env[c]/pl.C[c].open):0} a place)`).join(" · ")}. Typical places are Dominator Core 56, Rising Star Elite 35, Rising Star Core 18 in this pool; each extra Dominator costs about 21 more than an Elite player.</div>
+    <div class="sm" style="margin-top:6px">If you win your Targets at their average rating (or the typical rating where none is marked): <b>${sr.planTotal}</b> of <b>${sr.R}</b> → <b class="${sr.headroom<0?"bad":sr.headroom<8?"warn":"ok"}">${sr.headroom>=0?sr.headroom+" to spare":-sr.headroom+" over"}</b> ${SQ_CATS.map(([c])=>`<span class="mut">· ${esc(SQ_CN[c].sub)} ${sr.plan[c]}/${sr.env[c]}</span>`).join(" ")}</div></div>`);
+  // quick add
+  out.push(`<div class="card"><div class="row"><b>Add a player</b><input id="sqAddQ" list="sqDL" placeholder="Type a name or Reg ID" style="min-width:230px"><datalist id="sqDL">${ORDER.map(o=>`<option value="${esc(o.p.name)} · ${esc(o.p.id)}">`).join("")}</datalist><select id="sqAddS">${stOpts("T").replace('<option value="">— my call —</option>',"")}</select><select id="sqAddK">${kindOpts("")}</select><button class="btn sm" id="sqAddGo">Add</button><span class="mut sm">Or mark players in the Pool planner tab. The slot menu suggests the best slot from his CricHeroes numbers.</span></div></div>`);
+  // slots
+  SQ_CATS.forEach(([c])=>{ const N=SQ_CN[c]; out.push(`<h2 class="sqh">${esc(N.name)} <span class="mut sm">${esc(N.sub)}</span></h2>`);
+    SQ_KINDS.filter(k=>k[1]===c).forEach(([k])=>{ const kd=pl.K[k];
+      const have=kd.have.map(x=>`<span class="tchip" title="${esc(x.p.name)} · SR ${x.p.rating}${x.auto?" · slot guessed":""}"><b>${esc(x.p.name)}</b> ${x.how==="Owner"?"(owner)":""} ${fmt(x.pts)} · SR ${x.p.rating}${x.auto?' <span class="warn">?</span>':""}</span>`).join("");
+      const cands=ORDER.map(o=>o.p).filter(p=>!sold(p)&&mk(p.id).kind===k&&["T","B"].includes(mk(p.id).st)).sort((a,b)=>(!!mk(b.id).must-!!mk(a.id).must)||(mk(a.id).st===mk(b.id).st?0:mk(a.id).st==="T"?-1:1)||b.rating-a.rating);
+      out.push(`<div class="card sqk"><div class="row" style="justify-content:space-between"><div><b style="font-size:16px">${esc(SQ_K[k].label)}</b> <span class="${kd.open?"warn":"ok"}">${kd.have.length}/${SQ_K[k].cap}${kd.open?` · need ${kd.open}`:" · full"}</span></div><span class="mut sm">${esc(SQ_K[k].brief)}</span></div>
+       <div class="tchips" style="margin:6px 0">${have||'<span class="mut sm">nobody yet</span>'}</div>
+       ${kd.open?(cands.length?`<div class="tw" style="max-height:none"><table class="sm"><tr><th>My call</th><th>Player</th><th>Fit</th><th class="n">Price band (±15%)</th><th class="n">Walk-away</th><th class="n">Rule max</th><th>Heat</th><th>Must · 🧤</th><th>Rival must-pick</th><th>Slot</th></tr>${cands.map(p=>sqCandRow(p,k)).join("")}</table></div>`:'<div class="mut sm">No Target or Back-up for this slot yet. Add one above.</div>'):""}</div>`); }); });
+  // unassigned
+  const un=ORDER.map(o=>o.p).filter(p=>!sold(p)&&["T","B"].includes(mk(p.id).st)&&!mk(p.id).kind);
+  if(un.length) out.push(`<div class="card"><h3>Targets and Back-ups without a slot (${un.length})</h3><table class="sm">${un.map(p=>{ const s=sqSuggest(p); return `<tr><td><b>${esc(p.name)}</b> ${tag(p.cat)} SR ${p.rating}<div class="sm">${ptags_(p)}</div></td><td><select data-k="kind" data-id="${p.id}">${kindOpts("",s)}</select></td><td>${s?`<button class="btn sm sec" data-sqassign="${p.id}|${s}">Suggested: ${esc(kindName(s))}</button>`:'<span class="mut">no clear fit: choose a slot</span>'}</td></tr>`; }).join("")}</table></div>`);
+  // balance + suggestions
+  const sol=sqSolve(), M0=sqMembers(pl,[]), chs=sqChecks(sol.sols&&sol.sols[0]?sqMembers(pl,sol.sols[0].use):M0), ch0=sqChecks(M0);
+  out.push(`<div class="card"><h3>Team balance targets</h3><table class="sm"><tr><th>Target</th><th class="n">In squad now</th><th class="n">${sol.sols&&sol.sols[0]?"With best squad below":"With squad now"}</th><th class="n">Need</th></tr>${ch0.map((c,i)=>{ const d=chs[i], ok=d[1]>=d[2]; return `<tr><td>${esc(c[0])}${c[3]?' <span class="mut">(if possible)</span>':""}${c[4]&&!ok?`<div class="mut sm">${esc(c[4])}</div>`:""}</td><td class="n">${c[1]}</td><td class="n"><b class="${ok?"ok":c[3]?"warn":"bad"}">${d[1]}</b></td><td class="n">${c[2]}</td></tr>`; }).join("")}</table><div class="mut sm" style="margin-top:6px">Fielding uses catches per match in the qualifying leagues (good = top 30%) plus your 🧤 tag. Batting and bowling prominence use runs and wickets per match against the rest of the pool. Keepers come only from your Wicket-keeper role mark.</div></div>`);
+  let sh; if(sol.done) sh='<div class="mut">Squad complete.</div>'; else if(sol.missing) sh=`<div class="warn sm">Add at least one Target or Back-up for each open slot first. Missing: ${sol.missing.map(k=>esc(SQ_K[k].short)).join(", ")}.</div>`;
+  else if(!sol.sols.length) sh='<div class="bad sm">No complete squad from your Targets and Back-ups fits the points, the Skill Rating room and the Round 1 limits together. Add cheaper or lower-rated options, or raise a budget.</div>';
+  else sh=sol.sols.map((s,i)=>`<div class="sqs"><b>Squad ${i+1}</b> <span class="mut sm">balance ticks ${s.pass}/${s.tot} · fair prices ${fmt(s.cost.TOP+s.cost.MID+s.cost.BASE)} · Skill Rating ${s.sr} of ${sol.R}</span><div class="tchips" style="margin-top:4px">${s.use.slice().sort((a,b)=>SQ_KINDS.findIndex(x=>x[0]===a.k)-SQ_KINDS.findIndex(x=>x[0]===b.k)).map(u=>`<span class="tchip" title="${esc(kindName(u.k))}"><span class="mut">${esc(SQ_K[u.k].short)}</span> <b>${esc(u.p.name)}</b> ${fmt(u.pr.fair)}${u.must?" ⭐":u.st==="B"?" 🛡":""}</span>`).join("")}</div></div>`).join("");
+  out.push(`<div class="card"><h3>Squad suggestions</h3><div class="mut sm" style="margin-bottom:6px">The best complete squads from your Targets (🎯) and Back-ups (🛡) at their fair prices. They keep to the Round 1 limits, the Skill Rating room and your pools, include every must-pick and score better for balance targets met. Recalculated after every sale.</div>${sh}</div>`);
+  // rival must-picks
+  const rm=ORDER.filter(o=>mk(o.p.id).rival&&!sold(o.p)); out.push(`<div class="card"><h3>Rival must-picks (tentative)</h3>${rm.length?`<table class="sm">${rm.map(o=>{ const p=o.p, r=evalTeam(mk(p.id).rival,p,stageFor(p)); return `<tr><td><b>${esc(p.name)}</b> ${tag(p.cat)} SR ${p.rating}</td><td>${esc(mk(p.id).rival)}</td><td>${r.ok?`can go up to <b>${fmt(r.max)}</b>`:`<span class="bad">cannot bid: ${esc(r.why)}</span>`}</td><td class="mut sm">call #${o.no||"–"}</td></tr>`; }).join("")}</table>`:'<div class="mut sm">Pick a team in the “Rival must-pick” menu of a player (Squad board or Pool planner) when you expect that team to chase him. It raises his heat and shows that team\'s ceiling. It never changes the real rules.</div>'}</div>`);
+  box.innerHTML=out.join("");
+}
+// the card shown when a player is on the block (Live and Practice)
+function sqCardHTML(p){ if(sold(p)) return ""; const m=mk(p.id), pr=sqPrice(p), pl=sqPlan(), k=pr&&pr.k;
+  const st=m.st==="T"?"🎯 Target":m.st==="B"?"🛡 Back-up":m.st==="X"?"✖ Not for me":"Not marked";
+  if(!pr) return `<div class="sqlive"><b>🦏 Madhura plan</b> · ${st} · <span class="mut">no slot yet. Choose one in the Squad board to get his price band.</span></div>`;
+  if(pr.full) return `<div class="sqlive"><b>🦏 Madhura plan</b> · ${st} · ${esc(kindName(k))} <span class="warn">slot is already full</span> · rule max ${pr.hard.ok?fmt(pr.hard.max):"✕"}</div>`;
+  const X=pl.C[pr.cat], alts=ORDER.map(o=>o.p).filter(q=>q.id!==p.id&&!sold(q)&&mk(q.id).kind===k&&["T","B"].includes(mk(q.id).st)).sort((a,b)=>(mk(a.id).st===mk(b.id).st?0:mk(a.id).st==="T"?-1:1)||b.rating-a.rating).slice(0,4);
+  const after=pr.affordable?(()=>{ const left=X.free-pr.fair, n=X.disc-(pr.isMust?0:1); return n>0?`${fmt(Math.max(0,Math.round((left-(X.mustRes))/n)))} average for the next place in his pool`:`${esc(SQ_CN[pr.cat].name)} complete`; })():"";
+  return `<div class="sqlive"><div class="row" style="justify-content:space-between"><b>🦏 Madhura plan</b><span>${st}${m.must?" · ⭐ my must-pick":""}${pr.rival?` · <span class="warn">rival must-pick: ${esc(short(pr.rival))}</span>`:""}</span></div>
+   <div class="sm" style="margin-top:2px">${esc(SQ_CN[pr.cat].name)} · <b>${esc(SQ_K[k].label)}</b> · ${esc(sqProf(p).lab)}${isLeft(p)?" · LH":""}</div>
+   <div class="kv" style="margin-top:6px"><div><span>Fair price</span><b>${fmt(pr.fair)}</b></div><div><span>Band ±15%</span><b>${fmt(pr.low)}–${fmt(pr.high)}</b></div><div><span>Walk-away</span><b class="${pr.affordable?"":"bad"}">${pr.affordable?fmt(pr.walk):"skip"}</b></div><div><span>Rule max</span><b>${pr.hard.ok?fmt(pr.hard.max):"✕"}</b></div><div><span>Heat</span><b class="${pr.heat===2?"bad":pr.heat===1?"warn":"ok"}">${HEAT[pr.heat]} ${pr.heatN}/15</b></div></div>
+   <div class="mut sm" style="margin-top:4px">${pr.affordable?`If bought at fair price: ${after}.`:`Walk-away is below the opening bid: buying him breaks your plan.`}${!pr.hard.ok?` The rules stop us: ${esc(pr.hard.why)}.`:""}</div>
+   ${alts.length?`<div class="sm" style="margin-top:4px">Other options for this slot: ${alts.map(q=>{ const a=sqPrice(q); return `<b>${esc(q.name)}</b> ${mk(q.id).st==="T"?"🎯":"🛡"} SR ${q.rating} · ${a&&!a.full&&a.affordable?"≤"+fmt(a.walk):"–"}`; }).join(" · ")}</div>`:`<div class="mut sm" style="margin-top:4px">No other Target or Back-up for this slot.</div>`}</div>`; }
+
+/* ---- events */
+document.addEventListener('change',e=>{ const t=e.target, b=t.dataset&&t.dataset.sqbud;
+  if(b){ S.cfg=S.cfg||{}; S.cfg.sq=S.cfg.sq||{bud:{}}; S.cfg.sq.bud=S.cfg.sq.bud||{}; S.cfg.sq.bud[b]=Math.max(0,Math.round(num(t.value)/100)*100); persist(); sqRefresh(); } });
+document.addEventListener('click',e=>{ const t=e.target;
+  const mu=t.closest('[data-sqmust]'); if(mu){ const id=mu.dataset.sqmust, on=!mk(id).must; setMark(id,"must",on?1:""); if(on){ if(!mk(id).st) setMark(id,"st","T"); if(!mk(id).kind){ const s=sqSuggest(S.players[id]); if(s) setMark(id,"kind",s); } const n=ORDER.filter(o=>mk(o.p.id).must&&!sold(o.p)).length; if(n>2) toast(`${n} must-picks: you planned 1 or 2`); } sqRefresh(); return; }
+  const fl=t.closest('[data-sqfld]'); if(fl){ const id=fl.dataset.sqfld; setMark(id,"fld",mk(id).fld?"":1); sqRefresh(); return; }
+  const as=t.closest('[data-sqassign]'); if(as){ const [id,k]=as.dataset.sqassign.split("|"); setMark(id,"kind",k); sqRefresh(); return; }
+  if(t.id==="sqAddGo"){ const q=$('sqAddQ').value.trim(), id=(q.match(/KNPL7-\d+/)||[])[0]||(P().find(p=>p.name.toLowerCase()===q.toLowerCase())||{}).id, p=S.players[id]; if(!p){ toast("Pick a player from the list"); return; }
+    const k=$('sqAddK').value||sqSuggest(p); setMark(id,"st",$('sqAddS').value||"T"); if(k) setMark(id,"kind",k); $('sqAddQ').value=""; toast(`${p.name} added${k?" to "+kindName(k):" — choose a slot"}`); sqRefresh(); } });
+
 /* ================= RENDER: MY PLAN ================= */
 function renderPlan(){
   const s=planSummary(); let left=PURSE, srl=CAP;
@@ -801,7 +1005,7 @@ function renderTeams(){
     const top=t.g.C+t.g.D, room=t.g.C?`${top}/4 (has a Conqueror)`:`${top}/4 · ${t.g.D>=3?"4th place: Dominator Core":"no Conqueror yet"}`;
     return `<tr class="${team===MY?"st-T":""}"><td><b>${esc(team)}</b></td><td class="sm">${core.map(x=>`${esc(x.p.name)} ${tag(x.p.cat)} ${x.p.rating}`).join(" · ")}</td><td class="n">${b.length}</td><td class="n">${t.r.length}/14</td><td class="n">${fmt(t.purse)}</td><td class="n"><b>${fmt(t.maxBid)}</b></td><td class="n">${t.sr}</td><td class="n">${t.maxSR}</td><td>${t.g.C} · ${t.g.D} (${t.sub.DA}) · ${t.g.R}</td><td class="sm">${room}</td><td class="sm"><label title="Tick when the team has declared its one-time +25 bonus. Ticked automatically if its Skill Rating total is over 560."><input type="checkbox" data-bonus="${esc(team)}" ${t.bu?"checked":""} ${t.sr>CAP||MODE==='sim'?"disabled":""}> ${t.bu?"used":"unused"}</label></td></tr>`; }).join("");
 }
-document.addEventListener('change',e=>{ const b=e.target.dataset&&e.target.dataset.bonus; if(!b) return; S.bonus=S.bonus||{}; if(e.target.checked) S.bonus[b]=true; else delete S.bonus[b]; persist(); TSC={}; refresh(); toast(`${short(b)}: +25 bonus marked ${e.target.checked?"used":"unused"}`); });
+document.addEventListener('change',e=>{ const b=e.target.dataset&&e.target.dataset.bonus; if(!b) return; S.bonus=S.bonus||{}; if(e.target.checked) S.bonus[b]=true; else delete S.bonus[b]; persist(); TSC={}; SQC=null; refresh(); toast(`${short(b)}: +25 bonus marked ${e.target.checked?"used":"unused"}`); });
 
 /* ================= LIVE ================= */
 let LIVE={id:null};
@@ -845,6 +1049,7 @@ function renderLive(){
        <div class="row">${tag(p.cat)} <b>SR ${p.rating}</b> ${m.role?`<span class="tag t-x">${esc(ROLEN[m.role])}</span>`:""} ${isLeft(p)?'<span class="tag t-x">LH</span>':""} ${m.st==="T"?"★ Target":m.st==="B"?"Backup":m.st==="X"?'<span class="mut">Not for me</span>':""}</div>
        <div class="mut sm" style="margin-top:4px">${statLine(p)}</div>${m.note?`<div class="sm" style="margin-top:4px">📝 ${esc(m.note)}</div>`:""}${profHTML(p)}</div>
        <div style="text-align:right"><div class="mut sm">Current bid</div><div class="big">${bid?fmt(bid):"–"}</div><div class="sm">${lead?esc(lead):"no bid yet"}</div></div></div>
+     ${sqCardHTML(p)}
      <div class="v ${cls}" style="margin-top:12px"><div style="font-size:22px">${head}</div>${sub.map(x=>`<div class="sm" style="font-weight:500;margin-top:4px">${x}</div>`).join("")}</div>
      <div class="kv" style="margin-top:12px"><div><span>My max</span><b>${myMax?fmt(myMax):"–"}</b></div><div><span>Rule max</span><b>${me.ok?fmt(me.max):"✕"}</b></div><div><span>Plan budget</span><b>${bud.others?fmt(Math.max(0,bud.pts)):"–"}</b></div><div><span>Opening bid</span><b>${fmt(ob)}</b></div></div>
      <div class="row" style="margin-top:10px"><label class="mut sm">My max <input type="number" step="100" id="lmax" value="${myMax||""}" style="width:110px"></label>
@@ -860,7 +1065,7 @@ function renderLive(){
   if($('lundo')) $('lundo').onclick=()=>{ delete S.sales[p.id]; persist(); refresh(); };
 }
 function recordSale(p,team,price){ team=teamOf(team)||team; if(!p||!team||!price) return; const s=S.sales[p.id]; if(s&&s.team===team&&s.price===price) return;
-  S.sales[p.id]={team,price,at:Date.now()}; persist(); TSC={}; toast(`${team===MY?"🦏 ":""}${p.name} → ${short(team)} · ${fmt(price)}`);
+  S.sales[p.id]={team,price,at:Date.now()}; persist(); TSC={}; SQC=null; toast(`${team===MY?"🦏 ":""}${p.name} → ${short(team)} · ${fmt(price)}`);
   const lost=team!==MY && mk(p.id).st==="T"; refresh(); if(lost) toast(`★ Target ${p.name} went to ${short(team)} — check the next options`); }
 function fillLiveLists(){ $('lqList').innerHTML=ORDER.map(o=>`<option value="${esc(o.p.name)} · ${o.p.id}">`).join(""); $('llead').innerHTML='<option value="">—</option>'+TEAMS.map(t=>`<option>${esc(t)}</option>`).join(""); }
 $('lq').addEventListener('change',()=>{ const v=$('lq').value, id=(v.match(/KNPL7-\d{4}/i)||[])[0]; const p=id?S.players[id.toUpperCase()]:P().find(x=>normName(x.name)===normName(v)); if(p){ $('lbid').value=""; $('llead').value=""; setLivePlayer(p); } });
@@ -875,7 +1080,7 @@ function handleSPA(m){
   if(m.type!=="live") return;
   if(m.teams){ const T={}; Object.entries(m.teams).forEach(([k,v])=>{ T[normTeam(k)]={rm:v.rm,n:v.n}; });
     if(SPA.prev && SPA.lastPlayer) Object.entries(m.teams).forEach(([k,v])=>{ const pv=SPA.prev[k]; if(pv && v.n>pv.n){ const price=(pv.rm-v.rm)>0?(pv.rm-v.rm):num($('lbid').value); recordSale(SPA.lastPlayer,k,price); } });
-    SPA.prev=m.teams; S.live={teams:T,at:Date.now()}; TSC={}; }
+    SPA.prev=m.teams; S.live={teams:T,at:Date.now()}; TSC={}; SQC=null; }
   const p=spaPlayer(m.player);
   if(m.player && m.player.pcode!==SPA.lastPcode){ SPA.lastPcode=m.player.pcode; if(SPA.lastPlayer && !sold(SPA.lastPlayer) && SPA.lastPlayer!==p){ S.unsold[SPA.lastPlayer.id]=(S.unsold[SPA.lastPlayer.id]||0)+1; persist(); } SPA.lastPlayer=p; if(p){ setLivePlayer(p); show('live'); } }
   $('lbid').value=m.bid||""; $('llead').value=teamOf(m.bidteam)||"";
@@ -945,7 +1150,7 @@ function simMakeCur(){ // put the next player on the block (without starting the
 function simRecord(cur){ const p=cur.p; cur.closed=true; cur.ai=null;
   if(cur.lead){ SIM.sales[p.id]={team:cur.lead,price:cur.bid}; SIM.log.unshift([p,cur.lead,cur.bid]); }
   else { SIM.unsold[p.id]=(SIM.unsold[p.id]||0)+1; SIM.log.unshift([p,"",0]); }
-  TSC={}; RES={pt:minBase(),sr:avgRSC()}; }
+  TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; }
 // computer teams settle one player straight away (we don't bid)
 function simInstant(cur){ let g=0; while(g++<400){ const w=aiWant(cur); if(!w) break; cur.bid=simNextBid(cur); cur.lead=w.t; cur.hist.push([cur.bid,w.t]); } simRecord(cur); }
 // let the computer teams finish: "round" = rest of this round, "all" = rest of the auction
@@ -968,9 +1173,9 @@ function simStart(){
   clearTimeout(SIM.timer); clearInterval(SIM.iv); simCfg();
   SIM={sales:{},unsold:{},nz:{},pers:{},ph:-1,queue:[],qi:0,cur:null,timer:null,iv:null,paused:false,log:[],done:false,started:Date.now()};
   TEAMS.forEach(t=>SIM.pers[t]=rnd(0.88,1.15));
-  MODE='sim'; TSC={}; RES={pt:minBase(),sr:avgRSC()}; SIM.iv=setInterval(simStep,250); simNext();
+  MODE='sim'; TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; SIM.iv=setInterval(simStep,250); simNext();
 }
-function simReset(){ clearTimeout(SIM.timer); clearInterval(SIM.iv); SIM={sales:{},unsold:{}}; try{ localStorage.removeItem(SIMKEY); }catch(e){} MODE='real'; TSC={}; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); renderSim(); toast("Practice auction reset — every practice buy is back in the pool; owners and draft marks stay"); }
+function simReset(){ clearTimeout(SIM.timer); clearInterval(SIM.iv); SIM={sales:{},unsold:{}}; try{ localStorage.removeItem(SIMKEY); }catch(e){} MODE='real'; TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); renderSim(); toast("Practice auction reset — every practice buy is back in the pool; owners and draft marks stay"); }
 function simNext(){
   SIM.cur=null;
   while(SIM.qi>=SIM.queue.length){ SIM.ph++; const ph=simPhases()[SIM.ph]; if(!ph){ SIM.done=true; clearInterval(SIM.iv); SIM.iv=null; simSave(); renderSim(); return; } SIM.queue=simQueue(ph); SIM.qi=0; }
@@ -1024,7 +1229,7 @@ function renderSim0(){
   if(MODE!=='sim' && !document.querySelector('#v-sim.on')) return;
   const c=simCfg(), box=$('simBody');
   if(!SIM.started){ box.innerHTML=simSetupHTML(); return; }
-  if(MODE!=='sim'){ MODE='sim'; TSC={}; RES={pt:minBase(),sr:avgRSC()}; }
+  if(MODE!=='sim'){ MODE='sim'; TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; }
   if(SIM.done){ box.innerHTML=simSummaryHTML(); return; }
   const cur=SIM.cur; if(!cur){ box.innerHTML='<div class="card mut">Next player…</div>'; return; }
   const p=cur.p, v=verdict(p,cur.stage,cur.bid,cur.lead), myT=tstate(MY);
@@ -1047,6 +1252,7 @@ function renderSim0(){
        <div class="row">${tag(p.cat)} <b>SR ${p.rating}</b> ${v.m.role?`<span class="tag t-x">${esc(ROLEN[v.m.role])}</span>`:""} ${isLeft(p)?'<span class="tag t-x">LH</span>':""} ${v.m.st==="T"?"★ Target":v.m.st==="B"?"Backup":""}</div>${v.m.note?`<div class="sm" style="margin-top:4px">📝 ${esc(v.m.note)}</div>`:""}</div></div>
        <div data-dyn style="text-align:right;flex:none;min-width:210px"><div class="mut sm">Current bid</div><div class="big">${cur.bid?fmt(cur.bid):"–"}</div><div class="sm ${cur.lead===MY?"ok":""}"><b>${cur.lead?esc(cur.lead):"no bid yet"}</b></div><div class="warn sm" style="margin-top:4px;font-weight:700;min-height:18px">${going}</div></div></div>
      ${profHTML(p)}
+     ${sqCardHTML(p)}
      <div id="sClock" style="margin-top:10px"><div class="row" style="justify-content:space-between"><b id="sClkT" class="warn" style="font-size:18px;font-variant-numeric:tabular-nums">⏱ 15 s</b><span id="sClkS" class="mut sm"></span></div><div style="height:6px;background:#0b1220;border-radius:4px;margin-top:4px;overflow:hidden"><i id="sClkBar" style="display:block;height:100%;width:100%;background:var(--gold);border-radius:4px;transition:width .3s linear,background-color .4s"></i></div></div>
      <div class="row" style="margin-top:12px"><button class="btn" id="sBid" style="font-size:20px;padding:14px 26px" ${canBid?"":"disabled"}>🦏 BID UP · ${fmt(v.next)}</button><button class="btn sec" id="sPass" ${cur.closed||cur.lead===MY?"disabled":""} title="Not interested: close quickly if no other team bids">Pass</button>
        <label class="mut sm">My max <input type="number" step="100" id="sMax" value="${v.myMax||""}" style="width:100px"></label></div>
@@ -1214,13 +1420,13 @@ function setupData(){
 
 /* ================= NAV AND REFRESH ================= */
 function show(v){ if(v!=='draft' && document.querySelector('#v-draft.on') && draftDirty()) toast('Draft marks not saved yet — the pool still uses your last saved marks');
-  const was=MODE; MODE= v==='sim' && SIM.started && !SIM.done? 'sim' : (v==='sim' && SIM.started ? 'sim' : 'real'); if(MODE!==was){ TSC={}; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); }
+  const was=MODE; MODE= v==='sim' && SIM.started && !SIM.done? 'sim' : (v==='sim' && SIM.started ? 'sim' : 'real'); if(MODE!==was){ TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); }
   if(v!=='sim' && SIM.started && !SIM.done && !SIM.paused){ SIM.paused=true; }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); renderView(v); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-function renderView(v){ ({draft:renderDraft,pool:renderPool,planner:renderPlanner,plan:renderPlan,teams:renderTeams,live:renderLive,sim:renderSim,setup:renderSetup})[v](); }
+function renderView(v){ ({draft:renderDraft,pool:renderPool,planner:renderPlanner,squad:renderSquad,plan:renderPlan,teams:renderTeams,live:renderLive,sim:renderSim,setup:renderSetup})[v](); }
 function refreshViews(list){ const cur=document.querySelector('nav button.on').dataset.v; if(list.includes(cur)) renderView(cur); }
-function refresh(){ TSC={}; buildOrder(); RES={pt:minBase(),sr:avgRSC()}; fillLiveLists(); renderPlanBar(); renderView(document.querySelector('nav button.on').dataset.v);
+function refresh(){ TSC={}; SQC=null; buildOrder(); RES={pt:minBase(),sr:avgRSC()}; fillLiveLists(); renderPlanBar(); renderView(document.querySelector('nav button.on').dataset.v);
   $('dataInfo').innerHTML= P().length? `${ORDER.length} in the pool after drafts · ${Object.keys(S.sales).length} sold` : ""; }
 const renderAll=refresh;
 setupData(); setupLiveLink();

@@ -27,3 +27,10 @@ Built on the KNPL-7 Mega Auction Rule Book **Rev. 4A (1 Dec 2026)** – see Setu
 ## Auction day
 Open **🏏 Auction Mode**: pick the player as the coaster is drawn, enter the bid with the quick buttons, follow the traffic-light advice and record every sale.
 Tap **💬 Ask** for quick answers (what we still need, who can outbid us, best keepers/bowlers available…).
+
+## Squad board (Madhura plan)
+- Tab **🦏 Squad board**: the 14 places in three pools — *The Mavericks' Eight* (Top 8, 80,000), *The Rogue Four* (Mid 4, 16,000), *The Lone Two* (Base 2, 4,000). Budgets are editable and soft: unspent points flow down to the next pool, an overspent pool borrows from the next.
+- Mark players Target / Back-up / Not for me and give each a slot (WK-Bat, Batter, Bowler, Bat AR, Bowl AR, Fielder) in the **Pool planner** or on the Squad board; the slot menu suggests one from CricHeroes numbers (runs/wickets/catches per match vs the pool, plus your role mark and 🧤 tag).
+- Per player: price band (±15% of the Madhura average per place), walk-away price (never above the Rev. 4A rule max, the pool headroom or the must-pick reserves), heat (how many rivals can reach his price), alternates for the slot.
+- ⭐ must-pick reserves his money first; "Rival must-pick" assigns a team to predict price pressure (never changes the rules).
+- Skill Rating envelope per pool, balance checklist (keeper, left-handers, fielders, hitter) and the three best complete squads, all within the Round 1 limits. Recalculated after every sale; the Live and Practice screens show a "Madhura plan" card for the player on the block.

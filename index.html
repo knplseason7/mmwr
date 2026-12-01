@@ -103,6 +103,29 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 .livepick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .lnk{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:700}
 .lnk i{width:8px;height:8px;border-radius:50%;background:#5d6a80}.lnk.on i{background:#ff4d4d}
+.plstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.plstat{border:1px solid var(--line);border-radius:12px;padding:9px 14px;background:var(--panel)}
+.plstat.hl{border:2px solid var(--gold)}
+.plstat span{display:block;color:var(--muted);font-size:12px}
+.plstat b{display:block;font:800 34px/1.1 "Barlow Condensed";color:var(--gold2)}
+.plstat small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.plt td.plsec{background:linear-gradient(90deg,#0f8f84,#0b6e66);color:#fff;font:800 17px "Barlow Condensed";letter-spacing:.5px;text-transform:uppercase;padding:8px 10px}
+.plt td.plsub{background:#0f1828;color:var(--muted);font-size:12px;padding:5px 10px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--panel2);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font:700 11px Inter;color:var(--muted)}
+.av img{width:100%;height:100%;object-fit:cover}
+.plp{display:flex;align-items:center;gap:9px}
+.star{background:none;border:0;color:var(--gold);font-size:19px;cursor:pointer;padding:0 2px;line-height:1}
+.plt input.max{width:104px;border-color:#7a5a1c}
+.plt input.note{min-width:170px}
+.plt tr.st-T td:first-child{box-shadow:inset 4px 0 var(--gold)}
+.plwho{width:100%;font-size:12.5px}
+.plwho td,.plwho th{padding:4px 7px;position:static}
+.plwho tr.no td{opacity:.6}
+.plwho tr.me td{background:rgba(242,177,52,.1)}
+.plpanel{position:sticky;left:0;width:min(100%,calc(100vw - 36px))}
+.plav-m{display:none}
+@media (max-width:700px){#plT>tbody>tr>th:nth-child(3),#plT>tbody>tr:not(.ins)>td:nth-child(3),#plT>tbody>tr>th:nth-child(5),#plT>tbody>tr:not(.ins)>td:nth-child(5){display:none}.plav-m{display:inline}.plwho th:nth-child(5),.plwho td:nth-child(5){display:none}.plwho th,.plwho td{padding:4px 5px}.plt input.note{min-width:120px}.plt input.max{width:88px}.plt td.plsec,.plt td.plsub{white-space:normal}.plstat b{font-size:28px}}
+@media print{nav,#planBar,header,.row,.note,.btn{display:none!important}}
 @media (max-width:700px){header h1{font-size:20px}.crest{width:40px;height:40px}#planBar{top:45px}main{padding:10px}}
 </style>
 </head>
@@ -115,6 +138,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 <nav id="tabs">
   <button data-v="draft" class="on" id="tabDraft">1 · Draft marking</button>
   <button data-v="pool">2 · Players &amp; my marks</button>
+  <button data-v="planner">📋 Pool planner</button>
   <button data-v="plan">3 · My plan</button>
   <button data-v="teams">Teams</button>
   <button data-v="sim">🎮 Practice auction</button>
@@ -147,7 +171,20 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
     <span id="pcount" class="mut sm" style="margin-left:auto"></span>
   </div>
   <div class="tw"><table id="poolT"></table></div>
-  <div class="note">Players are listed in the auction calling order: Conquerors, Dominators and Rising Star Elite by Skill Rating (highest first), then the Rising Star Core pool (drawn by random lot on the day). Click a name to see insights: who can bid against you and up to how much, your budget, and the next options after him. "Teams can bid" counts the 15 other teams using owner + probable drafts before the auction, and real purses during it.</div>
+  <div class="note">Players are listed in the auction calling order: Conquerors, Dominators and Rising Star Elite by Skill Rating (highest first), then the Rising Star Core pool (drawn by random lot on the day). Click a name to see insights: who can bid against you and up to how much, your budget, and the next options after him. For a simpler sheet with just your max points, remarks and “Who can bid”, use the <b>Pool planner</b> tab. "Teams can bid" counts the 15 other teams using owner + probable drafts before the auction, and real purses during it.</div>
+</section>
+
+<section class="view" id="v-planner">
+  <div id="plHead"></div>
+  <div class="row" style="margin:12px 0 10px">
+    <input id="plq" placeholder="Search name / Reg ID / district" style="min-width:220px">
+    <select id="plg"><option value="">All categories</option><option value="CV">Conqueror Vanguard</option><option value="CC">Conqueror Core</option><option value="DA">Dominator Apex</option><option value="DC">Dominator Core</option><option value="RSE">Rising Star Elite</option><option value="RSC">Rising Star Core</option></select>
+    <label class="mut sm"><input type="checkbox" id="plmk"> Only players I have marked</label>
+    <label class="mut sm"><input type="checkbox" id="plcan"> Only players we can bid for</label>
+    <span id="plcount" class="mut sm" style="margin-left:auto"></span>
+  </div>
+  <div class="tw"><table id="plT" class="plt"></table></div>
+  <div class="note">Type your <b>maximum points</b> and a <b>remark</b> for each player (saved on this device, shared with the Players tab). Tap <b>👥 Who can bid</b> to see which teams are allowed to bid for him in that round: places left, points reserve (Rule 6.3), Skill Rating room (Rule 6.4) and the Round 1 category limits (Part 7). Use the 1st / 2nd round buttons to see how it changes if he goes unsold. ☆ marks him as a target for My plan. Before the auction the other teams are counted with their owner + drafted players only; on the day it uses real sales and purses.</div>
 </section>
 
 <section class="view" id="v-plan">
@@ -188,14 +225,17 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
       <div class="row"><button class="btn sec" id="bkDown">Download my marks</button><label class="btn sec" style="display:inline-block">Restore marks<input type="file" id="bkUp" accept=".json" hidden></label></div>
       <div class="row" style="margin-top:10px"><button class="btn sec" id="clrSales">Clear all sales (after a practice run)</button></div>
       <div class="note">Your marks (role, max bid, status, remarks) and draft marks are saved in this browser only. Download a backup before switching laptops; restore it on the other one.</div></div>
-    <div class="card"><h3>Rules used (Rule Book Rev. 3A)</h3><ul class="sm" style="margin:0;padding-left:18px;line-height:1.6">
-      <li>14 players incl. owner and drafts · 1,00,000 points · Skill Rating cap 560 (585 with the one-time +25).</li>
-      <li>Reserve on every bid: 2,000 points and the average Rising Star Core rating still available (~19) for each other empty place.</li>
-      <li>Round 1 limits (1st rounds only): top tier 4 = Conqueror 1 + Dominator 3 (Apex 1); a team with no Conqueror gets a 4th Dominator place once every Conqueror has been called · Rising Star 10 (Elite 7, Core 4). Always: max 6 Conqueror + Dominator.</li>
-      <li>Calling order: Conquerors → their 2nd round → Dominators → 2nd round → RS Elite → 2nd round (all by Skill Rating) → RS Core pool + all unsold (random lot, 2,000) → RSC 2nd round → Round 3.</li>
-      <li>2nd round opens one category lower (CV 10,000 · CC 8,000 · DA 6,000 · DC 4,000 · RSE 2,000), no category limits.</li>
+    <div class="card"><h3>Rules used (Rule Book Rev. 4A · 1 Dec 2026)</h3><ul class="sm" style="margin:0;padding-left:18px;line-height:1.6">
+      <li><b>Pool after the draft (frozen 27 Nov): 200 players</b> — Dominator Apex 3 · Dominator Core 24 · Rising Star Elite 97 · Rising Star Core 76. All 10 Conquerors were drafted, so there are no Conqueror steps.</li>
+      <li>14 players incl. owner and drafts · 1,00,000 points · Skill Rating cap 560 (585 with the one-time +25 bonus; tick it on the Teams tab once a team has declared it).</li>
+      <li>Reserve on every bid (Rules 6.3, 6.4): the lowest base point still in the pool (2,000) and the average Skill Rating of the Rising Star Core players still available (19 at the start, rounded up) for each other empty place. Both update after every sale.</li>
+      <li>Round 1 limits (1st rounds only, Rules 7.1, 7.1A): top tier 4 for every team = Conqueror 1 + Dominator 3 (Apex max 1); a team with no Conqueror gets a 4th place, a Dominator Core, open from the first call · Rising Star 10 (Elite 7, Core 4). 2nd rounds, Rising Star Core pool for players moved down, and Round 3 have no category limits. Always (Rule 7.4): max 6 Conqueror + Dominator, so at least 8 Rising Stars.</li>
+      <li>Calling order (Rev. 4): Dominators (Apex + Core as one pool) → 2nd round → RS Elite → 2nd round (all by Skill Rating, highest first; equal ratings by a lot drawn before the auction) → RS Core + all unsold (random lot, 2,000) → RS Core 2nd round → Round 3 (teams short of 14, random lot) → Round 4 cash bid for released players.</li>
+      <li><b>Each call stays open until the player is sold</b> — no closing amount or cut-off (Rule 8.3); a player is unsold only if nobody bids his opening bid. 2nd round opens one category lower (Apex 6,000 · Core 4,000 · Elite 2,000), then the RS Core pool at 2,000.</li>
       <li>Bid steps: +100 below 4,000 · +200 from 4,000 · +250 from 6,000 · +400 from 8,000 · +500 from 10,000.</li>
-      <li>Tie: the auctioneer asks before closing; closed cash bid decides.</li></ul></div>
+      <li>Tie (Rule 9.3): when the bid equals the highest another team is allowed, the auctioneer asks before closing; closed cash bid among those teams, minimum = Base Price (Apex ₹6,000 · Core ₹4,000 · Elite ₹2,000 · RS Core ₹1,000); highest wins the player at the tied points; equal offers by lot.</li>
+      <li>Auction assistant (Rule 9.7): at most 3 people per team; a Rising Star Core pool player acting as assistant is called at the end of the Rising Star Core pool.</li>
+      <li>RSM match (Rules 12.3, 12.4): at least 8 Rising Stars in the 12 (no Core minimum), at most 4 Conqueror + Dominator with at most 1 Conqueror; Impact Player must be a Rising Star; if Rising Stars are unavailable: 1 short = play 11 without the Impact Player, 2 short = add the lowest Skill Rating bench player, 3 or more = add bench players.</li></ul></div>
   </div>
 </section>
 </main>
@@ -214,6 +254,7 @@ document.addEventListener('DOMContentLoaded',()=>{ if(FROZEN&&document.getElemen
 const AVAIL={"KNPL7-0129": "11, 13, 14 Feb", "KNPL7-0144": "13, 14 Feb", "KNPL7-0166": "13, 14 Feb", "KNPL7-0175": "12, 13 Feb", "KNPL7-0178": "13, 14 Feb", "KNPL7-0181": "12, 13, 14 Feb", "KNPL7-0203": "12, 13, 14 Feb", "KNPL7-0205": "12, 13, 14 Feb", "KNPL7-0207": "13, 14 Feb", "KNPL7-0212": "12, 13, 14 Feb", "KNPL7-0215": "11, 12 Feb", "KNPL7-0229": "12, 13, 14 Feb", "KNPL7-0247": "13, 14 Feb", "KNPL7-0251": "12, 13, 14 Feb", "KNPL7-0263": "13, 14 Feb", "KNPL7-0265": "11, 12 Feb"};
 const PURSE=100000, SQUAD=14, CAP=560, BONUS=25, RES_PT=2000;
 const BASE_PT={CV:12000,CC:10000,DA:8000,DC:6000,RSE:4000,RSC:2000};
+const BASE_PRICE={DA:6000,DC:4000,RSE:2000,RSC:1000}; // Rule 9.3: minimum cash offer in a tie-break
 const LOWER={CV:10000,CC:8000,DA:6000,DC:4000,RSE:2000,RSC:2000};
 const CATN={CV:"Conqueror Vanguard",CC:"Conqueror Core",DA:"Dominator Apex",DC:"Dominator Core",RSE:"Rising Star Elite",RSC:"Rising Star Core"};
 const R1={C:1,D:3,DA:1,TOP:4,R:10,RSE:7,RSC:4,CD:6};
@@ -243,7 +284,7 @@ const normName=s=>String(s||"").toUpperCase().replace(/[^A-Z ]/g,"").replace(/\s
 /* ================= STATE ================= */
 const KEY="mmwr2";
 let S=load();
-function blank(){ return {players:{},poolIds:null,draftProbable:null,draftFinal:null,syncedAt:0,marks:{},draft:null,sales:{},unsold:{},cfg:{comp:{...COMP_DEFAULT}},live:{teams:{},at:0}}; }
+function blank(){ return {players:{},poolIds:null,draftProbable:null,draftFinal:null,syncedAt:0,marks:{},bonus:{},draft:null,sales:{},unsold:{},cfg:{comp:{...COMP_DEFAULT}},live:{teams:{},at:0}}; }
 function load(){
   let s=null; try{ s=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
   if(s){ const b=blank(); for(const k in b) if(s[k]==null) s[k]=b[k]; s.cfg.comp={...COMP_DEFAULT,...(s.cfg.comp||{})}; return s; }
@@ -313,7 +354,11 @@ const callNo=p=>ORDER_IDX[p.id]!=null?ORDER[ORDER_IDX[p.id]].no:null;
 let MODE='real', SIM={sales:{},unsold:{}};
 const SOLD=()=>MODE==='sim'?SIM.sales:S.sales, UNS=()=>MODE==='sim'?SIM.unsold:S.unsold;
 const sold=p=>SOLD()[p.id];
-function avgRSC(){ const r=ORDER.filter(o=>o.p.cat==="RSC" && !sold(o.p)).map(o=>o.p.rating); return r.length?Math.ceil(r.reduce((a,b)=>a+b,0)/r.length):19; }
+// Rule 6.4: average Skill Rating of the Rising Star Core players still available, rounded up; if none remain, of the lowest category still available
+function avgRSC(){ const un=ORDER.filter(o=>!sold(o.p)); if(!un.length) return 19;
+  const low=Math.min(...un.map(o=>BASE_PT[o.p.cat])), r=un.filter(o=>BASE_PT[o.p.cat]===low).map(o=>o.p.rating); return Math.ceil(r.reduce((a,b)=>a+b,0)/r.length); }
+// Rule 6.5: the +25 bonus can be used once; a team whose squad total is over 560 has used it
+function bonusUsed(team,sr){ return (MODE!=='sim' && !!(S.bonus&&S.bonus[team])) || sr>CAP; }
 function minBase(){ const l=ORDER.filter(o=>!sold(o.p)).map(o=>BASE_PT[o.p.cat]); return l.length?Math.min(...l):2000; }
 function roster(team){
   const out=[], o=ownerOfTeam(team); if(o) out.push({p:o,pts:draftPoint(o),how:"Owner"});
@@ -334,8 +379,9 @@ function tstate0(team, extra){
   const lv=MODE!=='sim' && S.live.teams[normTeam(team)]; if(lv && Date.now()-S.live.at<3600e3 && lv.rm>0){ purse=Math.min(purse, lv.rm-(extra||[]).reduce((a,x)=>a+x.pts,0)); }
   const slots=SQUAD-r.length;
   const maxBid=slots>0?Math.max(0,roundBidDown(purse-RES.pt*(slots-1))):0;
-  const maxSR=slots>0?CAP-sr-RES.sr*(slots-1):0;
-  return {team,r,spent,purse,sr,g,sub,slots,maxBid,maxSR};
+  const bu=bonusUsed(team,sr), cap=CAP+(bu?BONUS:0);
+  const maxSR=slots>0?cap-sr-RES.sr*(slots-1):0;
+  return {team,r,spent,purse,sr,g,sub,slots,maxBid,maxSR,bu,cap};
 }
 // stage: 1 = player's 1st round, 2 = 2nd round, 3 = Rising Star Core pool, 4 = RSC 2nd round / Round 3
 function stageFor(p){ return p.cat==="RSC"?3:1; }
@@ -361,7 +407,7 @@ function evalTeam(team,p,stage,extra){
   if(t.slots<=0) return {ok:false,why:"squad full",max:0,t};
   const lr=limitReason(t,p,stage); if(lr) return {ok:false,why:lr,max:0,t};
   let bonus=false;
-  if(p.rating>t.maxSR){ if(p.rating<=t.maxSR+BONUS) bonus=true; else return {ok:false,why:`Skill Rating room ${Math.max(0,t.maxSR)}`,max:0,t}; }
+  if(p.rating>t.maxSR){ if(!t.bu && p.rating<=t.maxSR+BONUS) bonus=true; else return {ok:false,why:`Skill Rating room ${Math.max(0,t.maxSR)}${t.bu?" (+25 bonus already used)":""}`,max:0,t}; }
   if(t.maxBid<ob) return {ok:false,why:`points: max ${fmt(t.maxBid)}`,max:t.maxBid,t};
   return {ok:true,max:t.maxBid,bonus,t};
 }
@@ -618,12 +664,108 @@ document.addEventListener('change',e=>{
     if(!mk(id).st) setMark(id,"st","B"); }
   if(k==="st"&&v==="T"&&!mk(id).max){ toast(`★ ${p.name} — add your max bid`); }
   if(document.querySelector('#v-pool.on')){ OPEN=id; rerenderRow(id); }
+  else if(document.querySelector('#v-planner.on')){ plUpdateRow(id); }
   else refreshViews(['plan','live']);
   RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(document.querySelector('#v-plan.on')) renderPlan();
 });
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-open]'); if(!t) return; const id=t.dataset.open;
   if(!document.querySelector('#v-pool.on')){ show('pool'); $('pf').value='all'; $('pq').value=''; $('pg').value=''; $('pr').value=''; $('pcan').checked=false; }
   OPEN= OPEN===id && t.classList.contains('nm') ? null : id; renderPool(); const r=$('r-'+id); if(r) r.scrollIntoView({block:'center'}); });
+
+/* ================= RENDER: POOL PLANNER ================= */
+// A simple per-player sheet: my max points, a remark, and who is allowed to bid for him in the round.
+let PLO=null, PLST={}, PHOTO=null, PHOTO_TRIED=false;
+const PL_CATS=["CV","CC","DA","DC","RSE","RSC"];
+// the rounds in which a player can be called, with what applies in each
+function plStages(p){ return p.cat==="RSC"
+  ? [[3,"Rising Star Core pool","Round 1 limits apply (Rising Star Core max 4, Rising Stars max 10)"],[4,"2nd round / Round 3","No category limits: only Rule 7.4, the Skill Rating cap and the points reserve apply"]]
+  : [[1,"1st round","Round 1 limits apply (Part 7)"],[2,"2nd round (if unsold)","Opens at "+fmt(LOWER[p.cat])+" · no category limits: only Rule 7.4, the Skill Rating cap and the points reserve apply"],[3,"Rising Star Core pool (if still unsold)","Opens at 2,000 · no category limits"]]; }
+const plStage=p=>PLST[p.id]||stageFor(p);
+function ruleRef(why){ why=String(why||"");
+  if(/squad full/.test(why)) return "Rule 6.1"; if(/6 Conqueror/.test(why)) return "Rule 7.4";
+  if(/extra|Dominator limit|top-tier/.test(why)) return "Rules 7.1, 7.1A"; if(/Round 1/.test(why)) return "Rule 7.1";
+  if(/^points/.test(why)) return "Rule 6.3"; if(/Skill Rating/.test(why)) return "Rule 6.4"; return ""; }
+function plAvatar(p){ const ini=esc(String(p.name||"").split(/\s+/).map(w=>w[0]||"").join("").slice(0,2).toUpperCase());
+  return `<span class="av" data-av="${p.id}">${PHOTO&&PHOTO[p.id]?`<img alt="" src="data:image/jpeg;base64,${PHOTO[p.id]}">`:ini}</span>`; }
+function plHint(p){ if(sold(p)) return ""; const me=evalTeam(MY,p,plStage(p)), m=mk(p.id);
+  if(!me.ok) return `<span class="bad" title="${esc(me.why)}">✕ we can't bid: ${esc(me.why)}</span>`;
+  return m.max&&m.max>me.max? `<span class="bad">above the rules: ${fmt(me.max)}</span>` : `<span class="mut">rules allow up to ${fmt(me.max)}</span>`; }
+function plWho(p){ const s=sold(p); if(s) return `<b>${esc(short(s.team))}</b> ${fmt(s.price)}`;
+  const stg=plStage(p), rv=rivals(p,stg), can=rv.filter(r=>r.ok).length, m=mk(p.id), hi=m.max?rv.filter(r=>r.ok&&r.max>m.max).length:null;
+  return `<button class="btn sm sec" data-plopen="${p.id}" title="Which teams are allowed to bid for him in this round">👥 Who can bid · <b>${can}</b>/15${hi!=null?` · <span class="${hi?"warn":"ok"}" title="Teams that can go above your max">${hi}↑</span>`:""}</button>`; }
+function plPanel(p){
+  const m=mk(p.id), s=sold(p), stg=plStage(p), opts=plStages(p), cur=opts.find(o=>o[0]===stg)||opts[0];
+  if(s) return `<div class="box plpanel"><b>${esc(p.name)}</b> was sold to <b>${esc(s.team)}</b> for <b>${fmt(s.price)}</b>.</div>`;
+  const ob=openBid(p,stg), meE=evalTeam(MY,p,stg), rv=rivals(p,stg), can=rv.filter(r=>r.ok), above=m.max?can.filter(r=>r.max>m.max):[];
+  const tabs=opts.map(o=>`<button class="btn sm ${o[0]===stg?"":"sec"}" data-plstage="${o[0]}" data-id="${p.id}">${o[1]}</button>`).join(" ");
+  const live=MODE!=="sim" && S.live.at && Date.now()-S.live.at<3600e3;
+  let sum=`<b>${can.length}</b> of the 15 other teams can bid for him here (opening bid <b>${fmt(ob)}</b>)`;
+  if(m.max) sum+= above.length? ` · <b class="warn">${above.length}</b> of them can go above your ${fmt(m.max)}` : can.length? ` · <b class="ok">none can go above your ${fmt(m.max)}</b>`:"";
+  if(can[0]) sum+=` · highest ceiling <b>${fmt(can[0].max)}</b> (${esc(short(can[0].team))})`;
+  const rowH=(r,me)=>{ const t=r.t;
+    return `<tr class="${me?"me":r.ok?"":"no"}"><td>${me?"<b>"+esc(MY)+"</b> (us)":esc(r.team)}</td><td class="n">${t.r.length}/14</td><td class="n">${fmt(t.purse)}</td><td class="n">${t.maxSR}</td><td class="sm">C${t.g.C} · D${t.g.D} · RS${t.g.R}</td>
+      <td>${r.ok?`<span class="ok">✓</span> up to <b>${fmt(r.max)}</b>${r.bonus?` <span class="warn" title="Needs the one-time +25 bonus">*+25</span>`:""}${m.max&&r.max>m.max&&!me?' <span class="warn">above your max</span>':""}`:`<span class="bad">✕</span> ${esc(r.why)} <span class="mut">${ruleRef(r.why)?"("+ruleRef(r.why)+")":""}</span>`}</td></tr>`; };
+  return `<div class="box plpanel"><div class="row" style="margin-bottom:8px"><b>${esc(p.name)}</b> ${tag(p.cat)} <span class="mut">SR ${p.rating}</span><span class="mut" style="margin-left:6px">Round:</span> ${tabs}</div>
+    <div class="mut sm" style="margin-bottom:6px">${esc(cur[2])}</div><div style="margin-bottom:8px">${sum}.</div>
+    <div style="overflow-x:auto"><table class="plwho"><tr><th>Team</th><th class="n">Squad</th><th class="n">Points left</th><th class="n">SR room</th><th>Top tier · RS</th><th>Can bid?</th></tr>
+      ${rowH({...meE,t:meE.t},true)}${rv.map(r=>rowH(r,false)).join("")}</table></div>
+    <div class="mut sm" style="margin-top:6px">${live?"Live purses from Super Player Auction.":MODE==="sim"?"Practice auction: real squads and purses so far.":"Before the auction: other teams are counted with owner + drafted players only, so the list can only get shorter as teams spend points and fill their limits."} “Up to” = highest bid allowed (points left − reserve for the other empty places, Rule 6.3). SR room = highest Skill Rating the team can still buy (Rule 6.4). *+25 = only with the one-time bonus.</div></div>`;
+}
+function plRow(o){
+  const p=o.p, m=mk(p.id), s=sold(p);
+  return `<tr class="${s?"sold":""} ${m.st==="T"?"st-T":""} ${PLO===p.id?"open":""}" id="pr-${p.id}">
+   <td class="mut n">${o.step==="RSC"?'<span title="Random lot on the day">lot</span>':"#"+o.no}</td>
+   <td><div class="plp"><button class="star" data-plstar="${p.id}" id="ps-${p.id}" title="Target for My plan">${m.st==="T"?"★":"☆"}</button>${plAvatar(p)}<div><span class="nm" data-plopen="${p.id}">${esc(p.name)}</span>${isLeft(p)?' <span class="tag t-x" title="Left-hand bat">LH</span>':""}${isNew(p)?' <span class="tag t-x" title="No KNPL-4 to 6 matches">New</span>':""}<div class="mut sm">${esc(p.id)} · ${esc(p.district||"")}${AVAIL[p.id]?` <span class="plav-m warn">· ${esc(AVAIL[p.id])}</span>`:""}</div></div></div></td>
+   <td class="sm ${AVAIL[p.id]?"warn":""}">${AVAIL[p.id]?esc(AVAIL[p.id]):"All 4 days"}</td>
+   <td class="n"><b>${p.rating}</b></td><td class="n">${fmt(BASE_PT[p.cat])}</td>
+   <td><input class="max" type="number" step="100" min="0" data-k="max" data-id="${p.id}" value="${m.max||""}" placeholder="max points" ${s?"disabled":""}><div class="sm" id="plh-${p.id}">${plHint(p)}</div></td>
+   <td id="plw-${p.id}">${plWho(p)}</td>
+   <td><input class="note" data-k="note" data-id="${p.id}" value="${esc(m.note||"")}" placeholder="Remark"></td></tr>`
+   +(PLO===p.id?`<tr class="ins" id="pi-${p.id}"><td colspan="8">${plPanel(p)}</td></tr>`:"");
+}
+function plFilter(o){ const p=o.p, m=mk(p.id), q=$('plq').value.trim().toLowerCase(), g=$('plg').value;
+  if(q && !(p.name.toLowerCase().includes(q)||p.id.toLowerCase().includes(q)||(p.district||"").toLowerCase().includes(q))) return false;
+  if(g && p.cat!==g) return false;
+  if($('plmk').checked && !(m.max||m.note||m.st)) return false;
+  if($('plcan').checked && !evalTeam(MY,p,plStage(p)).ok) return false;
+  return true; }
+function renderPlanner(){
+  if(!P().length){ $('plHead').innerHTML=""; $('plT').innerHTML='<tr><td class="mut">No player data yet — log in from Setup to load the pool.</td></tr>'; $('plcount').textContent=""; return; }
+  const t=tstate(MY), raw=t.slots>0? t.purse-RES.pt*(t.slots-1) : 0;
+  const card=(cls,l,v,sub)=>`<div class="plstat ${cls}"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  $('plHead').innerHTML=`<div class="plstats">
+    ${card("hl","Balance points",fmt(t.purse),"of 1,00,000")}
+    ${card("hl","Balance Skill Rating",t.cap-t.sr,`of ${t.cap}${t.bu?" (with the +25 bonus)":""}`)}
+    ${card("","Places to fill",t.slots,"of 14")}
+    ${card("","Highest bid now",t.slots>0?fmt(t.maxBid):"–",t.slots>0&&raw!==t.maxBid?`${fmt(raw)} by Rule 6.3, rounded down to a bid step`:"Rule 6.3")}
+    ${card("","Highest SR now",t.slots>0?t.maxSR:"–","Rule 6.4")}</div>
+   <div class="sm" style="margin-top:10px">Already in your squad: ${t.r.map(x=>`<b>${esc(x.p.name)}</b> (${esc(CATN[x.p.cat])}, SR ${x.p.rating}${x.how==="Owner"?", owner":x.how==="Bought"?", bought "+fmt(x.pts):""})`).join(" · ")}</div>
+   <div class="mut sm" style="margin-top:4px">Highest bid = balance points − ${fmt(RES.pt)} × places still empty after the player (Rule 6.3). Highest SR = balance Skill Rating − ${RES.sr} × places still empty after the player (Rule 6.4). Both change after every sale.
+   <label style="margin-left:8px;white-space:nowrap"><input type="checkbox" data-bonus="${esc(MY)}" ${t.bu?"checked":""} ${t.sr>CAP||MODE==='sim'?"disabled":""}> we have used our one-time +25 bonus</label></div>`;
+  const rows=[]; let shown=0;
+  PL_CATS.forEach(c=>{ const all=ORDER.filter(o=>o.p.cat===c); if(!all.length) return; const list=all.filter(plFilter); if(!list.length) return;
+    const lbl=c==="RSC"?"Called by random lot on the day (the order is drawn in front of all teams).":`Called by Skill Rating, highest first${all[0].label.includes("(with")?" — "+esc(all[0].label):""}.`;
+    rows.push(`<tr><td class="plsec" colspan="8">${esc(CATN[c])} · ${all.length} player${all.length>1?"s":""} · base point ${fmt(BASE_PT[c])}</td></tr><tr><td class="plsub" colspan="8">${lbl} ${c==="RSC"?"":`2nd round opens at ${fmt(LOWER[c])}.`}${c==="DA"||c==="DC"?" Dominator Apex and Core are one pool, called together.":""}</td></tr>`);
+    list.forEach(o=>{ rows.push(plRow(o)); shown++; }); });
+  $('plT').innerHTML=`<tr><th class="n">Call</th><th>Player</th><th>Availability</th><th class="n">SR</th><th class="n">Base pt</th><th>My max points</th><th>Who can bid</th><th>Remarks</th></tr>`+(rows.join("")||`<tr><td colspan="8" class="mut">No players match.</td></tr>`);
+  const mk_=ORDER.filter(o=>{ const m=mk(o.p.id); return m.max||m.note||m.st; }).length;
+  $('plcount').textContent=`${shown} of ${ORDER.length} players · ${mk_} marked · ${targets().length} targets`;
+  loadPhotos();
+}
+function plSetOpen(id){ const old=PLO; PLO= old===id? null : id;
+  if(old){ const x=$('pi-'+old); if(x) x.remove(); const r=$('pr-'+old); if(r) r.classList.remove('open'); }
+  if(PLO){ const r=$('pr-'+PLO); if(r){ r.classList.add('open'); const tr=document.createElement('tr'); tr.className='ins'; tr.id='pi-'+PLO; tr.innerHTML=`<td colspan="8">${plPanel(S.players[PLO])}</td>`; r.insertAdjacentElement('afterend',tr); } } }
+function plUpdateRow(id){ const p=S.players[id]; if(!p) return; const w=$('plw-'+id); if(w) w.innerHTML=plWho(p); const h=$('plh-'+id); if(h) h.innerHTML=plHint(p);
+  const pi=$('pi-'+id); if(pi) pi.firstElementChild.innerHTML=plPanel(p); const c=$('plcount'); }
+function loadPhotos(){ if(PHOTO||PHOTO_TRIED) return; PHOTO_TRIED=true;
+  fetch('auctioneer/data.json').then(r=>r.ok?r.json():null).then(j=>{ if(!j||!Array.isArray(j.players)) return; PHOTO={}; j.players.forEach(x=>{ if(x.ph) PHOTO[x.id]=x.ph; });
+    document.querySelectorAll('[data-av]').forEach(el=>{ const ph=PHOTO[el.dataset.av]; if(ph) el.innerHTML=`<img alt="" src="data:image/jpeg;base64,${ph}">`; }); }).catch(()=>{}); }
+['plq','plg','plmk','plcan'].forEach(id=>$(id).addEventListener(id==='plq'?'input':'change',renderPlanner));
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-plopen]'); if(o){ plSetOpen(o.dataset.plopen); const r=$('pr-'+o.dataset.plopen); if(r&&PLO) r.scrollIntoView({block:'nearest'}); return; }
+  const st=e.target.closest('[data-plstage]'); if(st){ PLST[st.dataset.id]=+st.dataset.plstage; plUpdateRow(st.dataset.id); return; }
+  const sr=e.target.closest('[data-plstar]'); if(sr){ const id=sr.dataset.plstar, p=S.players[id]; setMark(id,"st",mk(id).st==="T"?"":"T"); sr.textContent=mk(id).st==="T"?"★":"☆"; $('pr-'+id).classList.toggle('st-T',mk(id).st==="T"); RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(mk(id).st==="T"&&!mk(id).max) toast(`★ ${p.name} — add your max points`); }
+});
 
 /* ================= RENDER: MY PLAN ================= */
 function renderPlan(){
@@ -654,11 +796,12 @@ $('shareBtn').onclick=()=>{ const s=planSummary(); const L=["🦏 *Madhura Maver
 /* ================= RENDER: TEAMS ================= */
 function renderTeams(){
   const p0={cat:"RSE",rating:0,id:""};
-  $('teamsT').innerHTML=`<tr><th>Team</th><th>Owner + drafts</th><th class="n">Bought</th><th class="n">Squad</th><th class="n">Points left</th><th class="n">Max bid now</th><th class="n">SR</th><th class="n">SR room</th><th>C · D (Apex) · RS</th><th>Round 1 top tier</th></tr>`+
+  $('teamsT').innerHTML=`<tr><th>Team</th><th>Owner + drafts</th><th class="n">Bought</th><th class="n">Squad</th><th class="n">Points left</th><th class="n">Max bid now</th><th class="n">SR</th><th class="n">SR room</th><th>C · D (Apex) · RS</th><th>Round 1 top tier</th><th title="Rule 6.5: one-time +25 on the squad cap">+25 bonus</th></tr>`+
    [MY,...TEAMS.filter(t=>t!==MY)].map(team=>{ const t=tstate(team), core=t.r.filter(x=>x.how!=="Bought"), b=t.r.filter(x=>x.how==="Bought");
     const top=t.g.C+t.g.D, room=t.g.C?`${top}/4 (has a Conqueror)`:`${top}/4 · ${t.g.D>=3?"4th place: Dominator Core":"no Conqueror yet"}`;
-    return `<tr class="${team===MY?"st-T":""}"><td><b>${esc(team)}</b></td><td class="sm">${core.map(x=>`${esc(x.p.name)} ${tag(x.p.cat)} ${x.p.rating}`).join(" · ")}</td><td class="n">${b.length}</td><td class="n">${t.r.length}/14</td><td class="n">${fmt(t.purse)}</td><td class="n"><b>${fmt(t.maxBid)}</b></td><td class="n">${t.sr}</td><td class="n">${t.maxSR}</td><td>${t.g.C} · ${t.g.D} (${t.sub.DA}) · ${t.g.R}</td><td class="sm">${room}</td></tr>`; }).join("");
+    return `<tr class="${team===MY?"st-T":""}"><td><b>${esc(team)}</b></td><td class="sm">${core.map(x=>`${esc(x.p.name)} ${tag(x.p.cat)} ${x.p.rating}`).join(" · ")}</td><td class="n">${b.length}</td><td class="n">${t.r.length}/14</td><td class="n">${fmt(t.purse)}</td><td class="n"><b>${fmt(t.maxBid)}</b></td><td class="n">${t.sr}</td><td class="n">${t.maxSR}</td><td>${t.g.C} · ${t.g.D} (${t.sub.DA}) · ${t.g.R}</td><td class="sm">${room}</td><td class="sm"><label title="Tick when the team has declared its one-time +25 bonus. Ticked automatically if its Skill Rating total is over 560."><input type="checkbox" data-bonus="${esc(team)}" ${t.bu?"checked":""} ${t.sr>CAP||MODE==='sim'?"disabled":""}> ${t.bu?"used":"unused"}</label></td></tr>`; }).join("");
 }
+document.addEventListener('change',e=>{ const b=e.target.dataset&&e.target.dataset.bonus; if(!b) return; S.bonus=S.bonus||{}; if(e.target.checked) S.bonus[b]=true; else delete S.bonus[b]; persist(); TSC={}; refresh(); toast(`${short(b)}: +25 bonus marked ${e.target.checked?"used":"unused"}`); });
 
 /* ================= LIVE ================= */
 let LIVE={id:null};
@@ -686,7 +829,7 @@ function verdict(p,stage,bid,lead){
   if(!sold(p) && me.ok && bud.others && next>bud.pts) sub.push(`<span class="warn">⚠ ${fmt(next)} is over your plan budget (${fmt(bud.pts)}) — buying him means lowering or dropping another target.</span>`);
   if(!sold(p) && me.ok && p.rating>me.t.maxSR) sub.push(`<span class="warn">⚠ Needs the one-time +25 bonus — declare it to the auctioneer before bidding.</span>`);
   if(!sold(p) && topR && me.ok){ const tr=topR; if(tr.max<=me.max && (!myMax||tr.max<myMax)) sub.push(`Highest rival ceiling: <b>${fmt(tr.max)}</b> (${esc(short(tr.team))}) — you never need more than ${fmt(tr.max+bidStep(tr.max))}.`);
-    if(tr.max===me.max) sub.push(`<span class="warn">Same ceiling as ${esc(short(tr.team))} (${fmt(tr.max)}): if both reach it, a closed cash bid decides.</span>`); }
+    if(tr.max===me.max) sub.push(`<span class="warn">Same ceiling as ${esc(short(tr.team))} (${fmt(tr.max)}): if both reach it, a closed cash bid decides${BASE_PRICE[p.cat]?` (minimum offer ₹${fmt(BASE_PRICE[p.cat])})`:""}.</span>`); }
   const after=me.ok&&!sold(p)? tstate(MY,[{p,pts:next}]) : null;
   return {m,ob,next,me,bud,rv,stillIn,cls,head,sub,myMax,after};
 }
@@ -1075,16 +1218,16 @@ function show(v){ if(v!=='draft' && document.querySelector('#v-draft.on') && dra
   if(v!=='sim' && SIM.started && !SIM.done && !SIM.paused){ SIM.paused=true; }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); renderView(v); }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
-function renderView(v){ ({draft:renderDraft,pool:renderPool,plan:renderPlan,teams:renderTeams,live:renderLive,sim:renderSim,setup:renderSetup})[v](); }
+function renderView(v){ ({draft:renderDraft,pool:renderPool,planner:renderPlanner,plan:renderPlan,teams:renderTeams,live:renderLive,sim:renderSim,setup:renderSetup})[v](); }
 function refreshViews(list){ const cur=document.querySelector('nav button.on').dataset.v; if(list.includes(cur)) renderView(cur); }
 function refresh(){ TSC={}; buildOrder(); RES={pt:minBase(),sr:avgRSC()}; fillLiveLists(); renderPlanBar(); renderView(document.querySelector('nav button.on').dataset.v);
   $('dataInfo').innerHTML= P().length? `${ORDER.length} in the pool after drafts · ${Object.keys(S.sales).length} sold` : ""; }
 const renderAll=refresh;
 setupData(); setupLiveLink();
 // data from before the pool was frozen (22 Nov) is out of date: preferences and the pool were still filling up
-const STALE=()=>P().length && (S.syncedAt < Date.parse('2026-11-23T00:00:00+05:30') || !S.poolIds || S.poolIds.length<240);
+const STALE=()=>P().length && (S.syncedAt < Date.parse('2026-11-23T00:00:00+05:30') || !S.poolIds || S.poolIds.length<190);
 if(!IN_CLAUDE && !isLoggedIn()){ document.body.classList.add('locked'); showLogin(); }
-else if(!IN_CLAUDE && STALE()) showLogin(`Your player data is from ${new Date(S.syncedAt).toLocaleDateString('en-IN')}, before the final pool. Log in once to load the final 248 and every player's preferred team. Your marks are kept.`);
+else if(!IN_CLAUDE && STALE()) showLogin(`Your player data is from ${new Date(S.syncedAt).toLocaleDateString('en-IN')}, before the final pool. Log in once to load the final pool and every player's preferred team. Your marks are kept.`);
 if(IN_CLAUDE && !P().length) syncSheet();
 
 try{ if(P().length) simLoad(); }catch(e){ console.log(e); }

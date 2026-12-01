@@ -18,6 +18,12 @@ Auction-day assistant for Madhura Mavericks at the KNPL-7 Mega Auction (12 Dec 2
 2. Open the War Room → log in with your mobile number and password (paste the URL once on the login screen).
 3. Upload your probable draft list (.xlsx) in the same screen (kept on this device only).
 
+## Pool planner
+Open **📋 Pool planner**: type your max points and a remark for each of the 200 players, tap **👥 Who can bid** to see which teams are allowed to bid for him in that round (1st round, 2nd round, Rising Star Core pool), and ☆ to mark a target. Marks are shared with the Players tab and My plan.
+
+## Rules
+Built on the KNPL-7 Mega Auction Rule Book **Rev. 4A (1 Dec 2026)** – see Setup → *Rules used*.
+
 ## Auction day
 Open **🏏 Auction Mode**: pick the player as the coaster is drawn, enter the bid with the quick buttons, follow the traffic-light advice and record every sale.
 Tap **💬 Ask** for quick answers (what we still need, who can outbid us, best keepers/bowlers available…).

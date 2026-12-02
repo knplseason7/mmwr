@@ -124,6 +124,15 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 .plwho tr.me td{background:rgba(242,177,52,.1)}
 .sqc .sqbar{height:8px;border-radius:5px;background:var(--panel2);display:flex;overflow:hidden;margin:8px 0}.sqc .sqbar i{display:block;height:100%}
 #v-picks tr.pkd td{background:rgba(212,175,55,.09)}#v-picks td select{max-width:125px}
+#printSheet{display:none}
+@media print{@page{size:A4;margin:9mm}body>*:not(#printSheet){display:none!important}body{background:#fff!important}#printSheet{display:block!important;color:#111;font:11px/1.35 Arial,sans-serif}
+#printSheet .g{color:#666;font-size:9.5px}#printSheet .pt{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:2px solid #111;padding-bottom:5px}#printSheet .ph1{font-size:19px;font-weight:800}
+#printSheet .pk{display:flex;gap:8px}#printSheet .pk div{border:1px solid #999;border-radius:5px;padding:3px 7px;text-align:center}#printSheet .pk span{display:block;font-size:8.5px;color:#666}#printSheet .pk b{font-size:14px}
+#printSheet .pp3{width:100%;border-collapse:separate;border-spacing:5px;margin-top:5px}#printSheet .pp3 td{border:1px solid #999;border-radius:6px;padding:5px 7px;vertical-align:top;width:33%}
+#printSheet .ph2{font-size:14px;font-weight:800;margin:10px 0 2px;border-bottom:1px solid #999;break-after:avoid}#printSheet .pk2{margin:5px 0 2px;font-size:11.5px;break-after:avoid}
+#printSheet .pr{width:100%;border-collapse:collapse;margin-bottom:4px;break-inside:avoid}#printSheet .pr th{font-size:8.5px;text-align:left;color:#333!important;background:#eee!important;border-bottom:1px solid #777;padding:2px 3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printSheet .pr td{border-bottom:1px solid #ddd;padding:3px;vertical-align:middle}
+#printSheet .n{text-align:right;font-variant-numeric:tabular-nums}#printSheet .big{font-size:13px;font-weight:800}#printSheet .bx{border:1px solid #444;width:14px;height:14px}
+#printSheet .pp{color:#fff;border-radius:4px;padding:1px 5px;font-size:8.5px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}#printSheet .lg{font-size:9.5px;margin:4px 0}}
 .sqh{margin:18px 0 6px;color:var(--gold2)}.sqk{margin-top:8px}.sqs{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:var(--panel2)}
 .sqlive{border:1px solid rgba(212,175,55,.45);border-radius:10px;padding:9px 11px;margin-top:10px;background:rgba(212,175,55,.06)}
 #v-squad td select{max-width:130px}#v-squad .tw{overflow-x:auto}#v-squad tr.st-X{opacity:.5}
@@ -180,7 +189,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 </section>
 
 <section class="view" id="v-picks">
-  <div class="card"><b>Madhura picks</b> <span class="rst" style="float:right"><button class="btn sec sm" data-reset="picks">↺ Reset my marks</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></span><span class="mut sm">Players ranked from most to least suitable for the Madhura plan. Enter your call, role (keeper, fielder), slot, remark and must-pick here, then press Save: it updates every tab. Max points are worked out by the system.</span></div>
+  <div class="card"><b>Madhura picks</b> <span class="rst" style="float:right"><button class="btn sm" data-printplan>📄 Download PDF</button> <button class="btn sec sm" data-reset="picks">↺ Reset my marks</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></span><span class="mut sm">Players ranked from most to least suitable for the Madhura plan. Enter your call, role (keeper, fielder), slot, remark and must-pick here, then press Save: it updates every tab. Max points are worked out by the system.</span></div>
   <div class="row" style="margin:10px 0">
     <input id="pkq" placeholder="Search name / Reg ID / district" style="min-width:220px">
     <select id="pkk"></select>
@@ -951,7 +960,7 @@ function renderSquad(){
   out.push(`<div class="card"><h3>Skill Rating: keeping inside the cap</h3><div class="sm">You have <b>${sr.R}</b> Skill Rating for <b>${pl.total}</b> places${sr.bonus?` (the one-time +25 bonus is kept as your buffer)`:""}. Suggested envelope: ${SQ_CATS.map(([c])=>`<b>${esc(SQ_CN[c].name)} ${sr.env[c]}</b> (about ${pl.C[c].open?Math.round(sr.env[c]/pl.C[c].open):0} a place)`).join(" · ")}. Typical places are Dominator Core 56, Rising Star Elite 35, Rising Star Core 18 in this pool; each extra Dominator costs about 21 more than an Elite player.</div>
     <div class="sm" style="margin-top:6px">If you win your Targets at their average rating (or the typical rating where none is marked): <b>${sr.planTotal}</b> of <b>${sr.R}</b> → <b class="${sr.headroom<0?"bad":sr.headroom<8?"warn":"ok"}">${sr.headroom>=0?sr.headroom+" to spare":-sr.headroom+" over"}</b> ${SQ_CATS.map(([c])=>`<span class="mut">· ${esc(SQ_CN[c].sub)} ${sr.plan[c]}/${sr.env[c]}</span>`).join(" ")}</div></div>`);
   // quick add
-  out.push(`<div class="card"><div class="row"><b>Add a player</b><input id="sqAddQ" list="sqDL" placeholder="Type a name or Reg ID" style="min-width:230px"><datalist id="sqDL">${ORDER.map(o=>`<option value="${esc(o.p.name)} · ${esc(o.p.id)}">`).join("")}</datalist><select id="sqAddS">${stOpts("T").replace('<option value="">— my call —</option>',"")}</select><select id="sqAddK">${kindOpts("")}</select><button class="btn sm" id="sqAddGo">Add</button><span class="mut sm">Or mark players in the Pool planner tab. The slot menu suggests the best slot from his CricHeroes numbers.</span></div></div>`);
+  out.push(`<div class="card"><div class="row"><b>Add a player</b><input id="sqAddQ" list="sqDL" placeholder="Type a name or Reg ID" style="min-width:230px"><datalist id="sqDL">${ORDER.map(o=>`<option value="${esc(o.p.name)} · ${esc(o.p.id)}">`).join("")}</datalist><select id="sqAddS">${stOpts("T").replace('<option value="">— my call —</option>',"")}</select><select id="sqAddK">${kindOpts("")}</select><button class="btn sm" id="sqAddGo">Add</button><button class="btn sm" data-printplan style="margin-left:auto">📄 Download PDF for the team</button></div></div>`);
   // slots
   SQ_CATS.forEach(([c])=>{ const N=SQ_CN[c]; out.push(`<h2 class="sqh">${esc(N.name)} <span class="mut sm">${esc(N.sub)}</span></h2>`);
     SQ_KINDS.filter(k=>k[1]===c).forEach(([k])=>{ const kd=pl.K[k];
@@ -1023,6 +1032,32 @@ function sysMaxHTML(p){ if(sold(p)) return '<span class="mut">sold</span>'; cons
 let MRANK=null;   // Madhura suitability rank of every player still to come: id -> {rank,sc}
 function madRank(){ const key=(SQC?1:0)+"|"+ORDER.length+"|"+Object.keys(S.marks).length+"|"+Object.keys(SOLD()).length; if(MRANK&&MRANK.key===key&&SQC) return MRANK.m; sqPlan();
   const L=ORDER.map(o=>o.p).filter(p=>!sold(p)).map(p=>({p,...sqScore(p,mk(p.id).kind||sqSuggest(p))})).sort((a,b)=>b.sc-a.sc||b.p.rating-a.p.rating), m={}; L.forEach((r,i)=>m[r.p.id]={rank:i+1,sc:r.sc,k:r.k,why:r.why}); MRANK={key,m}; return m; }
+/* ================= PRINTABLE AUCTION SHEET (save as PDF) ================= */
+function sqSheetHTML(){ const pl=sqPlan(), t=pl.t, e=esc, d=new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const pill=(txt,c)=>`<span class="pp" style="background:${c}">${txt}</span>`;
+  const pools=SQ_CATS.map(([c])=>{ const X=pl.C[c]; return `<td><b>${e(SQ_CN[c].name)}</b><br><span class="g">${e(SQ_CN[c].sub)}</span><br>Left <b>${fmt(X.free)}</b><br>${X.open} place${X.open===1?"":"s"} · about <b>${X.disc?fmt(X.avg):"–"}</b> each</td>`; }).join("");
+  const own=t.r.map(x=>`${e(x.p.name)} <span class="g">${fmt(x.pts)}</span>`).join(" · ");
+  const rm=ORDER.filter(o=>mk(o.p.id).rival&&!sold(o.p));
+  let h=`<div class="ps"><div class="pt"><div><div class="ph1">🦏 Madhura Mavericks — Auction plan</div><div class="g">Printed ${d} · changes after every sale</div></div>
+   <div class="pk"><div><span>Points left</span><b>${fmt(t.purse)}</b></div><div><span>Skill Rating left</span><b>${t.cap-t.sr}</b></div><div><span>Places to fill</span><b>${Math.max(0,t.slots)}</b></div><div><span>Highest bid now</span><b>${fmt(t.maxBid)}</b></div></div></div>
+   <table class="pp3"><tr>${pools}</tr></table><div class="g" style="margin:4px 0 8px">Already ours: ${own}</div>
+   <div class="lg">${pill("MUST","#c0392b")} must pick &nbsp; ${pill("TARGET","#1e8449")} first choice &nbsp; ${pill("BACK-UP","#7f8c8d")} if target is lost &nbsp; <b>BID UP TO</b> = never go above this &nbsp; <b>FAIR</b> = a good price</div>`;
+  SQ_CATS.forEach(([c])=>{ h+=`<div class="ph2">${e(SQ_CN[c].name)} <span class="g">${e(SQ_CN[c].sub)}</span></div>`;
+    SQ_KINDS.filter(k=>k[1]===c).forEach(([k])=>{ const kd=pl.K[k]; const L=ORDER.map(o=>o.p).filter(p=>!sold(p)&&mk(p.id).kind===k&&["T","B"].includes(mk(p.id).st)).sort((a,b)=>(!!mk(b.id).must-!!mk(a.id).must)||(mk(a.id).st===mk(b.id).st?0:mk(a.id).st==="T"?-1:1)||sqScore(b,k).sc-sqScore(a,k).sc);
+      h+=`<div class="pk2"><b>${e(SQ_K[k].label)}</b> — ${kd.open?`need <b>${kd.open}</b>`:"<b>full</b>"} <span class="g">${kd.have.map(x=>e(x.p.name)).join(", ")?"· have "+kd.have.map(x=>e(x.p.name)).join(", "):""}</span></div>`;
+      if(!kd.open||!L.length){ if(kd.open) h+='<div class="g" style="margin:2px 0 6px">No Target or Back-up marked yet.</div>'; return; }
+      h+=`<table class="pr"><tr><th style="width:34px">Call</th><th>Player</th><th style="width:34px">SR</th><th style="width:48px">Starts</th><th style="width:48px">FAIR</th><th style="width:62px">BID UP TO</th><th style="width:48px">Rivals</th><th style="width:70px"></th><th style="width:20px">✓</th></tr>`+
+        L.map(p=>{ const m=mk(p.id), pr=sqPrice(p), o=ORDER_IDX[p.id], tg=m.must?pill("MUST","#c0392b"):m.st==="T"?pill("TARGET","#1e8449"):pill("BACK-UP","#7f8c8d"), f=sqProf(p), tags=[f.lh?"LH":"",f.keeper?"WK":"",f.fld==="good"?"fielder":""].filter(Boolean).join(" · ");
+          return `<tr><td class="n">${o!=null?"#"+(o+1):""}</td><td><b>${e(p.name)}</b> <span class="g">${e(CATN[p.cat]||p.cat)}${tags?" · "+tags:""}</span>${m.rival?`<br><span class="g">rival: ${e(short(m.rival))} wants him</span>`:""}</td><td class="n">${p.rating}</td><td class="n">${pr&&!pr.full?fmt(pr.ob):""}</td><td class="n">${pr&&!pr.full&&pr.affordable?fmt(pr.fair):"–"}</td><td class="n big">${pr&&!pr.full?(pr.affordable?fmt(pr.walk):"SKIP"):"–"}</td><td class="n">${pr&&!pr.full?HEAT[pr.heat]:""}</td><td>${tg}</td><td class="bx"></td></tr>`; }).join("")+`</table>`; }); });
+  const un=ORDER.map(o=>o.p).filter(p=>!sold(p)&&["T","B"].includes(mk(p.id).st)&&!mk(p.id).kind);
+  if(un.length) h+=`<div class="ph2">No slot chosen yet</div><div class="g">${un.map(p=>e(p.name)).join(", ")}</div>`;
+  if(rm.length) h+=`<div class="ph2">Other teams' must-picks (guess)</div><div class="g">${rm.map(o=>`${e(o.p.name)} → ${e(short(mk(o.p.id).rival))}`).join(" · ")}</div>`;
+  return h+`<div class="g" style="margin-top:10px">Prices are planning guides (±15%). The rules always win: the auctioneer's rules, the points reserve and the Skill Rating cap decide what we can bid.</div></div>`; }
+function sqPrintSheet(){ if(!P().length){ toast("Load the player data first"); return; }
+  let el=$('printSheet'); if(!el){ el=document.createElement('div'); el.id='printSheet'; document.body.appendChild(el); }
+  el.innerHTML=sqSheetHTML(); const t0=document.title; document.title="Madhura-Mavericks-Auction-Plan"; window.onafterprint=()=>{ document.title=t0; el.innerHTML=""; }; setTimeout(()=>window.print(),80); }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-printplan]')) sqPrintSheet(); });
+
 /* ================= MADHURA PICKS: one place to enter my details, ranked by suitability ================= */
 let PKD={}, PKO=null;   // unsaved edits {id:{st,kind,max,note,must,rival}}
 const pkVal=(id,f)=>{ const d=PKD[id]; if(d&&f in d) return d[f]; return f==="must"?!!mk(id).must:(mk(id)[f]||""); };

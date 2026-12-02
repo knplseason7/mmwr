@@ -142,11 +142,8 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 </header>
 <nav id="tabs">
   <button data-v="draft" class="on" id="tabDraft">1 · Draft marking</button>
-  <button data-v="pool">2 · Players &amp; my marks</button>
-  <button data-v="planner">📋 Pool planner</button>
   <button data-v="picks">⭐ Madhura picks</button>
   <button data-v="squad">🦏 Squad board</button>
-  <button data-v="plan">3 · My plan</button>
   <button data-v="teams">Teams</button>
   <button data-v="sim">🎮 Practice auction</button>
   <button data-v="live" class="live">● Live auction</button>
@@ -183,7 +180,7 @@ body.locked main,body.locked nav,body.locked #planBar{display:none!important}
 </section>
 
 <section class="view" id="v-picks">
-  <div class="card"><b>Madhura picks</b> <span class="mut sm">Players ranked from most to least suitable for the Madhura plan. Enter your call, role (keeper, fielder), slot, remark and must-pick here, then press Save: it updates every tab. Max points are worked out by the system.</span></div>
+  <div class="card"><b>Madhura picks</b> <span class="rst" style="float:right"><button class="btn sec sm" data-reset="picks">↺ Reset my marks</button> <button class="btn sec sm" data-undo style="display:none">↩ Undo reset</button></span><span class="mut sm">Players ranked from most to least suitable for the Madhura plan. Enter your call, role (keeper, fielder), slot, remark and must-pick here, then press Save: it updates every tab. Max points are worked out by the system.</span></div>
   <div class="row" style="margin:10px 0">
     <input id="pkq" placeholder="Search name / Reg ID / district" style="min-width:220px">
     <select id="pkk"></select>
@@ -694,8 +691,7 @@ document.addEventListener('change',e=>{
   RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(document.querySelector('#v-plan.on')) renderPlan();
 });
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-open]'); if(!t) return; const id=t.dataset.open;
-  if(!document.querySelector('#v-pool.on')){ show('pool'); $('pf').value='all'; $('pq').value=''; $('pg').value=''; $('pr').value=''; $('pcan').checked=false; }
-  OPEN= OPEN===id && t.classList.contains('nm') ? null : id; renderPool(); const r=$('r-'+id); if(r) r.scrollIntoView({block:'center'}); });
+  const p=S.players[id]; if(!p) return; if(!document.querySelector('#v-picks.on')) show('picks'); $('pkq').value=p.name; $('pkx').checked=true; $('pkk').value=''; PKO=id; renderPicks(); const r=$('pk-'+id); if(r) r.scrollIntoView({block:'center'}); });
 
 /* ================= RENDER: POOL PLANNER ================= */
 // A simple per-player sheet: my max points, a remark, and who is allowed to bid for him in the round.
@@ -716,20 +712,20 @@ function plHint(p){ if(sold(p)) return ""; const me=evalTeam(MY,p,plStage(p)), m
   if(!me.ok) return `<span class="bad" title="${esc(me.why)}">✕ we can't bid: ${esc(me.why)}</span>`;
   return m.max&&m.max>me.max? `<span class="bad">above the rules: ${fmt(me.max)}</span>` : `<span class="mut">rules allow up to ${fmt(me.max)}</span>`; }
 function plWho(p){ const s=sold(p); if(s) return `<b>${esc(short(s.team))}</b> ${fmt(s.price)}`;
-  const stg=plStage(p), rv=rivals(p,stg), can=rv.filter(r=>r.ok).length, m=mk(p.id), hi=m.max?rv.filter(r=>r.ok&&r.max>m.max).length:null;
+  const stg=plStage(p), rv=rivals(p,stg), can=rv.filter(r=>r.ok).length, m=mk(p.id), hi=sysMax(p)?rv.filter(r=>r.ok&&r.max>sysMax(p)).length:null;
   return `<button class="btn sm sec" data-plopen="${p.id}" title="Which teams are allowed to bid for him in this round">👥 Who can bid · <b>${can}</b>/15${hi!=null?` · <span class="${hi?"warn":"ok"}" title="Teams that can go above your max">${hi}↑</span>`:""}</button>`; }
 function plPanel(p){
   const m=mk(p.id), s=sold(p), stg=plStage(p), opts=plStages(p), cur=opts.find(o=>o[0]===stg)||opts[0];
   if(s) return `<div class="box plpanel"><b>${esc(p.name)}</b> was sold to <b>${esc(s.team)}</b> for <b>${fmt(s.price)}</b>.</div>`;
-  const ob=openBid(p,stg), meE=evalTeam(MY,p,stg), rv=rivals(p,stg), can=rv.filter(r=>r.ok), above=m.max?can.filter(r=>r.max>m.max):[];
+  const ob=openBid(p,stg), meE=evalTeam(MY,p,stg), rv=rivals(p,stg), can=rv.filter(r=>r.ok), above=sysMax(p)?can.filter(r=>r.max>sysMax(p)):[];
   const tabs=opts.map(o=>`<button class="btn sm ${o[0]===stg?"":"sec"}" data-plstage="${o[0]}" data-id="${p.id}">${o[1]}</button>`).join(" ");
   const live=MODE!=="sim" && S.live.at && Date.now()-S.live.at<3600e3;
   let sum=`<b>${can.length}</b> of the 15 other teams can bid for him here (opening bid <b>${fmt(ob)}</b>)`;
-  if(m.max) sum+= above.length? ` · <b class="warn">${above.length}</b> of them can go above your ${fmt(m.max)}` : can.length? ` · <b class="ok">none can go above your ${fmt(m.max)}</b>`:"";
+  if(sysMax(p)) sum+= above.length? ` · <b class="warn">${above.length}</b> of them can go above your ${fmt(sysMax(p))}` : can.length? ` · <b class="ok">none can go above your ${fmt(sysMax(p))}</b>`:"";
   if(can[0]) sum+=` · highest ceiling <b>${fmt(can[0].max)}</b> (${esc(short(can[0].team))})`;
   const rowH=(r,me)=>{ const t=r.t;
     return `<tr class="${me?"me":r.ok?"":"no"}"><td>${me?"<b>"+esc(MY)+"</b> (us)":esc(r.team)}</td><td class="n">${t.r.length}/14</td><td class="n">${fmt(t.purse)}</td><td class="n">${t.maxSR}</td><td class="sm">C${t.g.C} · D${t.g.D} · RS${t.g.R}</td>
-      <td>${r.ok?`<span class="ok">✓</span> up to <b>${fmt(r.max)}</b>${r.bonus?` <span class="warn" title="Needs the one-time +25 bonus">*+25</span>`:""}${m.max&&r.max>m.max&&!me?' <span class="warn">above your max</span>':""}`:`<span class="bad">✕</span> ${esc(r.why)} <span class="mut">${ruleRef(r.why)?"("+ruleRef(r.why)+")":""}</span>`}</td></tr>`; };
+      <td>${r.ok?`<span class="ok">✓</span> up to <b>${fmt(r.max)}</b>${r.bonus?` <span class="warn" title="Needs the one-time +25 bonus">*+25</span>`:""}${sysMax(p)&&r.max>sysMax(p)&&!me?' <span class="warn">above your max</span>':""}`:`<span class="bad">✕</span> ${esc(r.why)} <span class="mut">${ruleRef(r.why)?"("+ruleRef(r.why)+")":""}</span>`}</td></tr>`; };
   return `<div class="box plpanel"><div class="row" style="margin-bottom:8px"><b>${esc(p.name)}</b> ${tag(p.cat)} <span class="mut">SR ${p.rating}</span><span class="mut" style="margin-left:6px">Round:</span> ${tabs}</div>
     <div class="mut sm" style="margin-bottom:6px">${esc(cur[2])}</div><div style="margin-bottom:8px">${sum}.</div>
     <div style="overflow-x:auto"><table class="plwho"><tr><th>Team</th><th class="n">Squad</th><th class="n">Points left</th><th class="n">SR room</th><th>Top tier · RS</th><th>Can bid?</th></tr>
@@ -789,7 +785,7 @@ function loadPhotos(){ if(PHOTO||PHOTO_TRIED) return; PHOTO_TRIED=true;
 ['plq','plg','plmk','plcan','plsort'].forEach(id=>$(id).addEventListener(id==='plq'?'input':'change',renderPlanner));
 document.addEventListener('click',e=>{
   const o=e.target.closest('[data-plopen]'); if(o){ plSetOpen(o.dataset.plopen); const r=$('pr-'+o.dataset.plopen); if(r&&PLO) r.scrollIntoView({block:'nearest'}); return; }
-  const st=e.target.closest('[data-plstage]'); if(st){ PLST[st.dataset.id]=+st.dataset.plstage; plUpdateRow(st.dataset.id); return; }
+  const st=e.target.closest('[data-plstage]'); if(st){ PLST[st.dataset.id]=+st.dataset.plstage; if(document.querySelector('#v-picks.on')) renderPicks(); else plUpdateRow(st.dataset.id); return; }
   const sr=e.target.closest('[data-plstar]'); if(sr){ const id=sr.dataset.plstar, p=S.players[id]; setMark(id,"st",mk(id).st==="T"?"":"T"); sr.textContent=mk(id).st==="T"?"★":"☆"; $('pr-'+id).classList.toggle('st-T',mk(id).st==="T"); RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); if(mk(id).st==="T"&&!mk(id).max) toast(`★ ${p.name} — add your max points`); }
 });
 
@@ -1009,6 +1005,7 @@ document.addEventListener('click',e=>{ const t=e.target;
 
 /* ---- reset per tab (with undo until the page is reloaded) */
 const RESETS={
+ picks:{keys:["st","max","note","kind","must","rival","fld","role"],comp:false,what:"all your marks: Target / Back-up / Not for me, roles, fielding tags, slots, remarks, must-picks and rival must-picks"},
  pool:{keys:["role","st","max","note"],comp:false,what:"your role marks, Target / Back-up / Not for me, max points and remarks"},
  planner:{keys:["st","max","note","kind","must","rival","fld"],comp:false,what:"Target / Back-up / Not for me, points, remarks, slots, must-picks, rival must-picks and 🧤 tags"},
  plan:{keys:[],comp:true,what:"the team-balance numbers (wicket-keepers, batters, all-rounders and so on) back to the defaults"}};
@@ -1027,7 +1024,7 @@ let MRANK=null;   // Madhura suitability rank of every player still to come: id 
 function madRank(){ const key=(SQC?1:0)+"|"+ORDER.length+"|"+Object.keys(S.marks).length+"|"+Object.keys(SOLD()).length; if(MRANK&&MRANK.key===key&&SQC) return MRANK.m; sqPlan();
   const L=ORDER.map(o=>o.p).filter(p=>!sold(p)).map(p=>({p,...sqScore(p,mk(p.id).kind||sqSuggest(p))})).sort((a,b)=>b.sc-a.sc||b.p.rating-a.p.rating), m={}; L.forEach((r,i)=>m[r.p.id]={rank:i+1,sc:r.sc,k:r.k,why:r.why}); MRANK={key,m}; return m; }
 /* ================= MADHURA PICKS: one place to enter my details, ranked by suitability ================= */
-let PKD={};   // unsaved edits {id:{st,kind,max,note,must,rival}}
+let PKD={}, PKO=null;   // unsaved edits {id:{st,kind,max,note,must,rival}}
 const pkVal=(id,f)=>{ const d=PKD[id]; if(d&&f in d) return d[f]; return f==="must"?!!mk(id).must:(mk(id)[f]||""); };
 // Suitability 0-100 of a player for a slot, using the same numbers as the squad plan
 function sqScore(p,k){ k=k||sqSuggest(p); const f=sqProf(p), why=[]; let sc=0;
@@ -1051,7 +1048,7 @@ function pkRows(){ const q=($('pkq').value||"").trim().toLowerCase(), fk=$('pkk'
   return {R,total:R.length,shown:(all||$('pksort').value==='call')?R:R.slice(0,60)}; }
 function pkRow(r,i){ const p=r.p, id=p.id, k=pkVal(id,"kind")||"", pr=sqPrice(p), dirty=!!PKD[id], must=pkVal(id,"must");
   return `<tr id="pk-${id}" class="${dirty?"pkd":""}"><td class="n mut">${ORDER_IDX[id]!=null?"#"+(ORDER_IDX[id]+1):""}<div class="sm" title="Madhura suitability rank">M #${r.rank}</div></td>
-   <td><b>${esc(p.name)}</b> ${tag(p.cat)} <span class="mut sm">SR ${p.rating} · ${esc(p.district||"")}</span><div class="sm">${ptags_(p)}</div><div class="mut sm">${esc(r.why.join(" · "))}</div></td>
+   <td><b class="nm" data-pkopen="${id}" style="cursor:pointer" title="Who can bid for him">${esc(p.name)} ▾</b> ${tag(p.cat)} <span class="mut sm">SR ${p.rating} · ${esc(p.district||"")}</span><div class="sm">${ptags_(p)}</div><div class="mut sm">${esc(r.why.join(" · "))}</div></td>
    <td class="n"><b style="font-size:17px">${r.sc}</b><div class="sqbar" style="width:60px;margin:3px 0 0 auto"><i style="width:${r.sc}%;background:${r.sc>=70?"#2bb585":r.sc>=45?"var(--gold)":"#c9645a"}"></i></div></td>
    <td class="sm">${r.k?esc(kindName(r.k)):"–"}<div class="n mut" style="text-align:left">${band(pr)}</div></td>
    <td><select data-pk="st" data-id="${id}">${stOpts(pkVal(id,"st"))}</select></td>
@@ -1061,11 +1058,11 @@ function pkRow(r,i){ const p=r.p, id=p.id, k=pkVal(id,"kind")||"", pr=sqPrice(p)
    <td><input data-pk="note" data-id="${id}" value="${esc(pkVal(id,"note"))}" placeholder="Remark" style="min-width:140px"></td>
    <td><label title="My must-pick"><input type="checkbox" data-pk="must" data-id="${id}" ${must?"checked":""}> ⭐</label></td>
    <td><select data-pk="rival" data-id="${id}" title="Must-pick for another team (tentative)"><option value="">–</option>${TEAMS.filter(x=>x!==MY).map(x=>`<option ${pkVal(id,"rival")===x?"selected":""}>${esc(x)}</option>`).join("")}</select></td></tr>`; }
-function pkBar(){ const n=Object.keys(PKD).length; $('pkBar').innerHTML=n?`<span class="warn"><b>${n}</b> player${n>1?"s":""} with unsaved changes</span> <button class="btn sm" id="pkSave">💾 Save to all tabs</button> <button class="btn sec sm" id="pkDiscard">Discard</button>`:'<span class="mut sm">No unsaved changes. Whatever you save here shows in every tab: Players &amp; my marks, Pool planner, Squad board, My plan, Practice and Live.</span>'; }
+function pkBar(){ const n=Object.keys(PKD).length; $('pkBar').innerHTML=n?`<span class="warn"><b>${n}</b> player${n>1?"s":""} with unsaved changes</span> <button class="btn sm" id="pkSave">💾 Save to all tabs</button> <button class="btn sec sm" id="pkDiscard">Discard</button>`:'<span class="mut sm">No unsaved changes. Whatever you save here shows in the Squad board, Practice and Live auction.</span>'; }
 function renderPicks(){ if(!P().length){ $('pkT').innerHTML='<tr><td class="mut">No player data yet. Log in from Setup to load the pool.</td></tr>'; return; }
   const fk=$('pkk'); if(!fk.options.length||fk.options.length<2) fk.innerHTML='<option value="">All slots (each player in his best slot)</option>'+SQ_KINDS.map(k=>`<option value="${k[0]}">${esc(SQ_CN[k[1]].name)} · ${esc(k[2])}</option>`).join("");
   const {R,total,shown}=pkRows(); $('pkcount').textContent=`${shown.length} of ${total}`;
-  $('pkT').innerHTML=`<tr><th>Call # · Madhura rank</th><th>Player</th><th class="n">Suitability</th><th>Slot · price band</th><th>My call</th><th>Keeper / fielder</th><th>Slot</th><th>Max (system)</th><th>Remark</th><th>Must</th><th>Rival must-pick</th></tr>`+(()=>{ let last=""; return shown.map((r,i)=>{ const hd=$('pksort').value==='call'&&r.p.cat!==last?(last=r.p.cat,`<tr><td class="plsec" colspan="11">${esc(CATN[r.p.cat])} · base point ${fmt(BASE_PT[r.p.cat])}</td></tr>`):""; return hd+pkRow(r,i); }).join(""); })(); pkBar(); }
+  $('pkT').innerHTML=`<tr><th>Call # · Madhura rank</th><th>Player</th><th class="n">Suitability</th><th>Slot · price band</th><th>My call</th><th>Keeper / fielder</th><th>Slot</th><th>Max (system)</th><th>Remark</th><th>Must</th><th>Rival must-pick</th></tr>`+(()=>{ let last=""; return shown.map((r,i)=>{ const hd=$('pksort').value==='call'&&r.p.cat!==last?(last=r.p.cat,`<tr><td class="plsec" colspan="11">${esc(CATN[r.p.cat])} · base point ${fmt(BASE_PT[r.p.cat])}</td></tr>`):""; return hd+pkRow(r,i)+(PKO===r.p.id?`<tr class="ins"><td colspan="11">${plPanel(r.p)}</td></tr>`:""); }).join(""); })(); pkBar(); }
 function pkSave(){ const ids=Object.keys(PKD); ids.forEach(id=>{ const d=PKD[id];
     if("st" in d) setMark(id,"st",d.st); if("kind" in d) setMark(id,"kind",d.kind); if("role" in d) setMark(id,"role",d.role); if("fld" in d) setMark(id,"fld",d.fld?1:""); if("note" in d) setMark(id,"note",String(d.note||"").trim());
     if("rival" in d) setMark(id,"rival",d.rival); if("must" in d){ setMark(id,"must",d.must?1:""); if(d.must&&!mk(id).st&&!("st" in d)) setMark(id,"st","T"); }
@@ -1075,7 +1072,7 @@ function pkSave(){ const ids=Object.keys(PKD); ids.forEach(id=>{ const d=PKD[id]
 document.addEventListener('change',e=>{ const t=e.target, f=t.dataset&&t.dataset.pk; if(!f) return; const id=t.dataset.id, d=PKD[id]||(PKD[id]={});
   d[f]= f==="must"?t.checked:t.value; const m=mk(id); const same=Object.keys(d).every(x=>String(x==="must"?!!m.must:(m[x]||""))===String(d[x]===true?true:d[x]===false?false:d[x])); if(same) delete PKD[id];
   const tr=$('pk-'+id); if(tr) tr.classList.toggle('pkd',!!PKD[id]); pkBar(); });
-document.addEventListener('click',e=>{ if(e.target.id==="pkSave") pkSave(); else if(e.target.id==="pkDiscard"){ PKD={}; renderPicks(); } });
+document.addEventListener('click',e=>{ const po=e.target.closest('[data-pkopen]'); if(po){ PKO=PKO===po.dataset.pkopen?null:po.dataset.pkopen; renderPicks(); return; } if(e.target.id==="pkSave") pkSave(); else if(e.target.id==="pkDiscard"){ PKD={}; renderPicks(); } });
 
 /* ================= RENDER: MY PLAN ================= */
 function renderPlan(){
@@ -1524,7 +1521,8 @@ function setupData(){
 }
 
 /* ================= NAV AND REFRESH ================= */
-function show(v){ if(v!=='draft' && document.querySelector('#v-draft.on') && draftDirty()) toast('Draft marks not saved yet — the pool still uses your last saved marks');
+const RETIRED={pool:'picks',planner:'picks',plan:'squad'};
+function show(v){ v=RETIRED[v]||v; if(v!=='draft' && document.querySelector('#v-draft.on') && draftDirty()) toast('Draft marks not saved yet — the pool still uses your last saved marks');
   const was=MODE; MODE= v==='sim' && SIM.started && !SIM.done? 'sim' : (v==='sim' && SIM.started ? 'sim' : 'real'); if(MODE!==was){ TSC={}; SQC=null; RES={pt:minBase(),sr:avgRSC()}; renderPlanBar(); }
   if(v!=='sim' && SIM.started && !SIM.done && !SIM.paused){ SIM.paused=true; }
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v)); renderView(v); }

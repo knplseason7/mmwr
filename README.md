@@ -34,3 +34,6 @@ Tap **💬 Ask** for quick answers (what we still need, who can outbid us, best 
 - Per player: price band (±15% of the Madhura average per place), walk-away price (never above the Rev. 4A rule max, the pool headroom or the must-pick reserves), heat (how many rivals can reach his price), alternates for the slot.
 - ⭐ must-pick reserves his money first; "Rival must-pick" assigns a team to predict price pressure (never changes the rules).
 - Skill Rating envelope per pool, balance checklist (keeper, left-handers, fielders, hitter) and the three best complete squads, all within the Round 1 limits. Recalculated after every sale; the Live and Practice screens show a "Madhura plan" card for the player on the block.
+
+## Tabs (simplified)
+Final draft · ⭐ Madhura picks (all marking, ranking, who-can-bid panel, reset) · 🦏 Squad board · Teams · Practice auction · Live auction · Setup. The old Players & my marks, Pool planner and My plan tabs were merged into Madhura picks and the Squad board; links to them open the new tabs.
